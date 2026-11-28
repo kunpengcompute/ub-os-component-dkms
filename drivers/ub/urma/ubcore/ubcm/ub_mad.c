@@ -77,7 +77,7 @@ uint32_t ubmad_bitmap_get_id(struct ubmad_bitmap *bitmap)
 	id = find_first_zero_bit(bitmap->bits, bitmap->size);
 	if (id >= bitmap->size) {
 		spin_unlock(&bitmap->lock);
-		ubcore_log_err("bitmap find zero bit failed\n");
+		ubcore_log_err_rl("bitmap find zero bit failed\n");
 		return id;
 	}
 	set_bit(id, bitmap->bits);
@@ -90,7 +90,7 @@ int ubmad_bitmap_put_id(struct ubmad_bitmap *bitmap, uint32_t id)
 	spin_lock(&bitmap->lock);
 	if (id >= bitmap->size) {
 		spin_unlock(&bitmap->lock);
-		ubcore_log_err("invalid id %u\n", id);
+		ubcore_log_err_rl("invalid id %u\n", id);
 		return -EINVAL;
 	}
 	clear_bit(id, bitmap->bits);
@@ -105,7 +105,7 @@ bool ubmad_bitmap_test_id(struct ubmad_bitmap *bitmap, uint32_t id)
 	spin_lock(&bitmap->lock);
 	if (id >= bitmap->size) {
 		spin_unlock(&bitmap->lock);
-		ubcore_log_err("invalid id %u\n", id);
+		ubcore_log_err_rl("invalid id %u\n", id);
 		return false;
 	}
 	result = test_bit(id, bitmap->bits) == 0;
@@ -120,7 +120,7 @@ int ubmad_bitmap_set_id(struct ubmad_bitmap *bitmap, uint32_t id)
 	spin_lock(&bitmap->lock);
 	if (id >= bitmap->size) {
 		spin_unlock(&bitmap->lock);
-		ubcore_log_err("invalid id %u\n", id);
+		ubcore_log_err_rl("invalid id %u\n", id);
 		return -1;
 	}
 
@@ -136,10 +136,10 @@ static void ubmad_event_cb(struct ubcore_event *event,
 {
 	switch (event->event_type) {
 	case UBCORE_EVENT_EID_CHANGE:
-		ubcore_log_info("No need to handle eid event.\n");
+		ubcore_log_info_rl("No need to handle eid event.\n");
 		break;
 	default:
-		ubcore_log_err("Invalid event_type: %d, dev_name: %s.\n",
+		ubcore_log_err_rl("Invalid event_type: %d, dev_name: %s.\n",
 			     event->event_type, event->ub_dev->dev_name);
 		break;
 	}
@@ -216,12 +216,12 @@ ubmad_update_device_priv_resources(struct ubmad_device_priv *dev_priv,
 	dev_priv->eid_info.eid_index = eid_info->eid_index;
 	ret = ubmad_create_device_priv_resources(dev_priv);
 	if (ret != 0) {
-		ubcore_log_err("Failed to create device resources, ret: %d.\n",
+		ubcore_log_err_rl("Failed to create device resources, ret: %d.\n",
 			     ret);
 		return ret;
 	}
 	dev_priv->has_create_jetty_rsrc = true;
-	ubcore_log_info(
+	ubcore_log_info_rl(
 		"Success to update priv resources: dev: %s eid_idx %d, eid: " EID_FMT,
 		dev_priv->device->dev_name, dev_priv->eid_info.eid_index,
 		EID_ARGS(dev_priv->eid_info.eid));
@@ -240,7 +240,7 @@ static int ubmad_ubc_eid_ops_inner(struct ubcore_device *dev,
 	dev_priv = ubmad_get_device_priv_lockless(dev);
 	spin_unlock_irqrestore(&g_ubmad_device_list_lock, flag);
 	if (IS_ERR_OR_NULL(dev_priv)) {
-		ubcore_log_err("Failed to get dev_priv, dev_name: %s\n",
+		ubcore_log_err_rl("Failed to get dev_priv, dev_name: %s\n",
 			     dev->dev_name);
 		return -1;
 	}
@@ -250,7 +250,7 @@ static int ubmad_ubc_eid_ops_inner(struct ubcore_device *dev,
 			ret = ubmad_update_device_priv_resources(dev_priv,
 								 eid_info);
 			if (ret != 0)
-				ubcore_log_err(
+				ubcore_log_err_rl(
 					"Failed to update device resources, ret: %d.\n",
 					ret);
 		} else {
@@ -259,7 +259,7 @@ static int ubmad_ubc_eid_ops_inner(struct ubcore_device *dev,
 			dev_priv->eid_info.eid_index = eid_info->eid_index;
 			ret = ubmad_create_device_priv_resources(dev_priv);
 			if (ret != 0)
-				ubcore_log_err(
+				ubcore_log_err_rl(
 					"Failed to create device resources, ret: %d.\n",
 					ret);
 			else
@@ -272,10 +272,10 @@ static int ubmad_ubc_eid_ops_inner(struct ubcore_device *dev,
 		ret = 0;
 		break;
 	default:
-		ubcore_log_err("Invali event_type: %d.\n", event_type);
+		ubcore_log_err_rl("Invali event_type: %d.\n", event_type);
 		ret = -EINVAL;
 	}
-	ubcore_log_info("Finish to handle new eid, ret: %d, event_type: %d.\n",
+	ubcore_log_info_rl("Finish to handle new eid, ret: %d, event_type: %d.\n",
 		      ret, (int)event_type);
 	ubmad_put_device_priv(dev_priv);
 	return ret;
@@ -292,7 +292,7 @@ static int ubmad_ubc_eid_ops(struct ubcore_device *dev,
 	mutex_lock(&g_ubc_eid_lock);
 	if (ubmad_check_eid_in_dev(dev, eid_info) != 0) {
 		mutex_unlock(&g_ubc_eid_lock);
-		ubcore_log_err("Eid is not in dev, dev_name: %s, eid: " EID_FMT
+		ubcore_log_err_rl("Eid is not in dev, dev_name: %s, eid: " EID_FMT
 			     ", eid_index: %u.\n",
 			     dev->dev_name, EID_ARGS(eid_info->eid),
 			     eid_info->eid_index);
@@ -317,7 +317,7 @@ static int ubmad_ubc_eid_ops(struct ubcore_device *dev,
 	ret = ubmad_ubc_eid_ops_inner(dev, eid_info, event_type);
 	if (ret != 0) {
 		mutex_unlock(&g_ubc_eid_lock);
-		ubcore_log_err("Failed to handle eid_ops_called, ret: %d.\n",
+		ubcore_log_err_rl("Failed to handle eid_ops_called, ret: %d.\n",
 			     ret);
 		return ret;
 	}
@@ -360,7 +360,7 @@ static void ubmad_on_main_ue_eid_event(
 	ret = ubmad_ubc_eid_ops_inner(dev, &eid_info, mgmt_event_type);
 	mutex_unlock(&g_ubc_eid_lock);
 	if (ret != 0)
-		ubcore_log_err("Failed to handle main ue eid event, eid " EID_FMT
+		ubcore_log_err_rl("Failed to handle main ue eid event, eid " EID_FMT
 			       ", event_type: %d, ret: %d.\n",
 			       EID_ARGS(*main_ue_eid), event_type, ret);
 	ubcore_put_device(dev);
@@ -377,13 +377,13 @@ static struct ubcore_jfc *ubmad_create_jfc_s(struct ubcore_device *device)
 	jfc = ubcore_create_jfc(device, &jfc_cfg, ubmad_jfce_handler_s, NULL,
 				NULL);
 	if (IS_ERR_OR_NULL(jfc)) {
-		ubcore_log_err("create jfc_s failed\n");
+		ubcore_log_err_rl("create jfc_s failed\n");
 		return jfc;
 	}
 
 	rearm_ret = ubcore_rearm_jfc(jfc, false);
 	if (rearm_ret != 0) {
-		ubcore_log_err("rearm jfc_s failed. ret %d\n", rearm_ret);
+		ubcore_log_err_rl("rearm jfc_s failed. ret %d\n", rearm_ret);
 		return NULL;
 	}
 
@@ -400,13 +400,13 @@ static struct ubcore_jfc *ubmad_create_jfc_r(struct ubcore_device *device)
 	jfc = ubcore_create_jfc(device, &jfc_cfg, ubmad_jfce_handler_r, NULL,
 				NULL);
 	if (IS_ERR_OR_NULL(jfc)) {
-		ubcore_log_err("create jfc_r failed\n");
+		ubcore_log_err_rl("create jfc_r failed\n");
 		return jfc;
 	}
 
 	rearm_ret = ubcore_rearm_jfc(jfc, false);
 	if (rearm_ret != 0) {
-		ubcore_log_err("rearm jfc_r failed. ret %d\n", rearm_ret);
+		ubcore_log_err_rl("rearm jfc_r failed. ret %d\n", rearm_ret);
 		return NULL;
 	}
 
@@ -443,18 +443,18 @@ static int ubmad_jetty_set_priority(struct ubmad_device_priv *dev_priv,
 			/* No priority supports utp currently, so rtp priority used */
 			if (attr.dev_cap.priority_info[i].tp_type.bs.rtp == 1) {
 				jetty_cfg->priority = i;
-				ubcore_log_info(
+				ubcore_log_info_rl(
 					"ubmad create jetty set priority : %d, tp_type : ctp\n", i);
 				set_priority_ret = 1;
 				break;
 			}
 		}
 		if (set_priority_ret == 0) {
-			ubcore_log_err("set priority default value : 0\n");
+			ubcore_log_err_rl("set priority default value : 0\n");
 			return -EINVAL;
 		}
 	} else {
-		ubcore_log_err("Failed to ubcore get dev_attr!\n");
+		ubcore_log_err_rl("Failed to ubcore get dev_attr!\n");
 		return -EINVAL;
 	}
 	return 0;
@@ -476,7 +476,7 @@ ubmad_create_jetty(struct ubmad_device_priv *dev_priv, struct ubcore_jfc *jfc_s,
 	jetty_cfg.priority = 0;
 	ret = ubmad_jetty_set_priority(dev_priv, &jetty_cfg);
 	if (ret)
-		ubcore_log_info("ubmad create jetty set priority : 0\n");
+		ubcore_log_info_rl("ubmad create jetty set priority : 0\n");
 	jetty_cfg.max_send_sge = UBMAD_JFS_MAX_SGE_NUM;
 	jetty_cfg.max_send_rsge = UBMAD_JFS_MAX_SGE_NUM;
 	jetty_cfg.jfr_depth = UBMAD_JFR_DEPTH;
@@ -560,7 +560,7 @@ static void ubmad_release_tjetty(struct kref *kref)
 
 	ret = ubcore_unimport_jetty(tjetty->tjetty);
 	if (ret != 0)
-		ubcore_log_err("Failed to unimport jetty, ret: %d.\n", ret);
+		ubcore_log_err_rl("Failed to unimport jetty, ret: %d.\n", ret);
 	vfree(tjetty);
 }
 
@@ -589,7 +589,7 @@ struct ubmad_tjetty *ubmad_import_jetty(struct ubcore_device *device,
 	tjetty = ubmad_get_tjetty_lockless(rsrc, hash, dst_eid); // put by user
 	spin_unlock_irqrestore(&rsrc->tjetty_hlist_lock, flag);
 	if (!IS_ERR_OR_NULL(tjetty)) {
-		ubcore_log_info("tjetty0 already imported. eid " EID_FMT "\n",
+		ubcore_log_info_rl("tjetty0 already imported. eid " EID_FMT "\n",
 			      EID_ARGS(*dst_eid));
 		return tjetty;
 	}
@@ -609,7 +609,7 @@ struct ubmad_tjetty *ubmad_import_jetty(struct ubcore_device *device,
 	tjetty_cfg.tp_type = UBCORE_UTP;
 	new_target = ubcore_import_jetty(device, &tjetty_cfg, NULL);
 	if (IS_ERR_OR_NULL(new_target)) {
-		ubcore_log_err("import tjetty: %u failed. eid " EID_FMT "\n",
+		ubcore_log_err_rl("import tjetty: %u failed. eid " EID_FMT "\n",
 			     rsrc->jetty_id, EID_ARGS(*dst_eid));
 		goto free;
 	}
@@ -636,7 +636,7 @@ struct ubmad_tjetty *ubmad_import_jetty(struct ubcore_device *device,
 	tjetty = ubmad_get_tjetty_lockless(rsrc, hash, dst_eid); // put by user
 	if (!IS_ERR_OR_NULL(tjetty)) {
 		spin_unlock_irqrestore(&rsrc->tjetty_hlist_lock, flag);
-		ubcore_log_info(
+		ubcore_log_info_rl(
 			"tjetty0 already imported. dev_name: %s, deid " EID_FMT
 			".\n",
 			device->dev_name, EID_ARGS(*dst_eid));
@@ -681,7 +681,7 @@ void ubmad_remove_tjetty(union ubcore_eid *seid,
 	struct hlist_node *next;
 	unsigned long flag;
 
-	ubcore_log_info("Remove tjetty, leid: " EID_FMT ", reid: " EID_FMT ".\n",
+	ubcore_log_info_rl("Remove tjetty, leid: " EID_FMT ", reid: " EID_FMT ".\n",
 		      EID_ARGS(rsrc->jetty->jetty_id.eid), EID_ARGS(*seid));
 	spin_lock_irqsave(&rsrc->tjetty_hlist_lock, flag);
 	hlist_for_each_entry_safe(tjetty, next, &rsrc->tjetty_hlist[hash],
@@ -717,10 +717,10 @@ static struct ubcore_target_seg *ubmad_register_seg(struct ubcore_device *dev,
 
 	ret = ubcore_register_seg(dev, &cfg, NULL);
 	if (IS_ERR_OR_NULL(ret)) {
-		ubcore_log_err("reg seg failed\n");
+		ubcore_log_err_rl("reg seg failed\n");
 		goto free;
 	}
-	ubcore_log_info("Finish to register seg, va: 0x%llx, len: %llu", cfg.va,
+	ubcore_log_info_rl("Finish to register seg, va: 0x%llx, len: %llu", cfg.va,
 		      seg_len);
 	return ret;
 
@@ -743,24 +743,24 @@ static int ubmad_create_seg(struct ubmad_jetty_resource *rsrc,
 	// send_seg
 	rsrc->send_seg = ubmad_register_seg(device, UBMAD_SEND_SGE_NUM);
 	if (IS_ERR_OR_NULL(rsrc->send_seg)) {
-		ubcore_log_err("register send_seg failed.\n");
+		ubcore_log_err_rl("register send_seg failed.\n");
 		return -1;
 	}
 	rsrc->send_seg_bitmap = ubmad_create_bitmap(UBMAD_SEND_SGE_NUM);
 	if (IS_ERR_OR_NULL(rsrc->send_seg_bitmap)) {
-		ubcore_log_err("alloc send_seg_bitmap failed\n");
+		ubcore_log_err_rl("alloc send_seg_bitmap failed\n");
 		goto unreg_send_seg;
 	}
 
 	// recv_seg
 	rsrc->recv_seg = ubmad_register_seg(device, UBMAD_RECV_SGE_NUM);
 	if (IS_ERR_OR_NULL(rsrc->recv_seg)) {
-		ubcore_log_err("register recv_seg failed\n");
+		ubcore_log_err_rl("register recv_seg failed\n");
 		goto free_send_seg_bitmap;
 	}
 	rsrc->recv_seg_bitmap = ubmad_create_bitmap(UBMAD_RECV_SGE_NUM);
 	if (IS_ERR_OR_NULL(rsrc->recv_seg_bitmap)) {
-		ubcore_log_err("alloc recv_seg_bitmap failed\n");
+		ubcore_log_err_rl("alloc recv_seg_bitmap failed\n");
 		rsrc->recv_seg_bitmap = NULL;
 		goto unreg_recv_seg;
 	}
@@ -807,7 +807,7 @@ static int ubmad_init_jetty_rsrc(struct ubmad_jetty_resource *rsrc,
 	/* create jetty */
 	jfc_s = ubmad_create_jfc_s(device);
 	if (IS_ERR_OR_NULL(jfc_s)) {
-		ubcore_log_err("fail to create jfc_s. dev_name: %s\n",
+		ubcore_log_err_rl("fail to create jfc_s. dev_name: %s\n",
 			     device->dev_name);
 		return -1;
 	}
@@ -815,7 +815,7 @@ static int ubmad_init_jetty_rsrc(struct ubmad_jetty_resource *rsrc,
 
 	jfc_r = ubmad_create_jfc_r(device);
 	if (IS_ERR_OR_NULL(jfc_r)) {
-		ubcore_log_err("fail to create jfc_r. dev_name: %s\n",
+		ubcore_log_err_rl("fail to create jfc_r. dev_name: %s\n",
 			     device->dev_name);
 		ret = -1;
 		goto del_jfc_s;
@@ -824,7 +824,7 @@ static int ubmad_init_jetty_rsrc(struct ubmad_jetty_resource *rsrc,
 
 	jfr = ubmad_create_jfr(dev_priv, jfc_r);
 	if (IS_ERR_OR_NULL(jfr)) {
-		ubcore_log_err("fail to create jfr. dev_name: %s\n",
+		ubcore_log_err_rl("fail to create jfr. dev_name: %s\n",
 			     device->dev_name);
 		ret = -1;
 		goto del_jfc_r;
@@ -833,14 +833,14 @@ static int ubmad_init_jetty_rsrc(struct ubmad_jetty_resource *rsrc,
 
 	jetty = ubmad_create_jetty(dev_priv, jfc_s, jfc_r, jfr, rsrc->jetty_id);
 	if (IS_ERR_OR_NULL(jetty)) {
-		ubcore_log_err("fail to create wk jetty. dev_name: %s, id: %u.\n",
+		ubcore_log_err_rl("fail to create wk jetty. dev_name: %s, id: %u.\n",
 			     device->dev_name, rsrc->jetty_id);
 		ret = -1;
 		goto del_jfr;
 	}
 	atomic_set(&rsrc->tx_in_queue, 0);
 
-	ubcore_log_info("well-known jetty id %u eid " EID_FMT ", jfr id: %u.\n",
+	ubcore_log_info_rl("well-known jetty id %u eid " EID_FMT ", jfr id: %u.\n",
 		      jetty->jetty_id.id, EID_ARGS(jetty->jetty_id.eid),
 		      jfr->jfr_id.id);
 	rsrc->jetty = jetty;
@@ -848,7 +848,7 @@ static int ubmad_init_jetty_rsrc(struct ubmad_jetty_resource *rsrc,
 	/* create seg */
 	ret = ubmad_create_seg(rsrc, device);
 	if (ret != 0) {
-		ubcore_log_err("create seg failed. device %s.\n",
+		ubcore_log_err_rl("create seg failed. device %s.\n",
 			     device->dev_name);
 		goto del_jetty;
 	}
@@ -857,7 +857,7 @@ static int ubmad_init_jetty_rsrc(struct ubmad_jetty_resource *rsrc,
 	for (idx = 0; idx < UBMAD_JFR_DEPTH; idx++) {
 		ret = ubmad_post_recv(rsrc);
 		if (ret != 0) {
-			ubcore_log_err(
+			ubcore_log_err_rl(
 				"No. %u post recv in the first batch failed. device %s ret %d\n",
 				idx, device->dev_name, ret);
 			goto destroy_seg;
@@ -890,7 +890,7 @@ static void ubmad_delete_jetty(struct ubcore_jetty *jetty)
 
 	ret = ubcore_delete_jetty(jetty);
 	if (ret != 0)
-		ubcore_log_err("Failed to delete jetty, id: %u, ret: %d.\n",
+		ubcore_log_err_rl("Failed to delete jetty, id: %u, ret: %d.\n",
 			jetty_id, ret);
 }
 
@@ -901,7 +901,7 @@ static void ubmad_delete_jfr(struct ubcore_jfr *jfr)
 
 	ret = ubcore_delete_jfr(jfr);
 	if (ret != 0)
-		ubcore_log_err("Failed to delete jfr, id: %u, ret: %d.\n",
+		ubcore_log_err_rl("Failed to delete jfr, id: %u, ret: %d.\n",
 			jfr_id, ret);
 }
 
@@ -912,7 +912,7 @@ static void ubmad_delete_jfc(struct ubcore_jfc *jfc)
 
 	ret = ubcore_delete_jfc(jfc);
 	if (ret != 0)
-		ubcore_log_err("Failed to delete jfc, id: %u, ret: %d.\n",
+		ubcore_log_err_rl("Failed to delete jfc, id: %u, ret: %d.\n",
 			jfc_id, ret);
 }
 
@@ -958,13 +958,13 @@ static int ubmad_init_jetty_rsrc_array(struct ubmad_jetty_resource *rsrc_array,
 		rsrc_array[i].jetty_id = g_ubmad_wk_jetty_id[i];
 		ret = ubmad_init_jetty_rsrc(&rsrc_array[i], dev_priv);
 		if (ret != 0) {
-			ubcore_log_err(
+			ubcore_log_err_rl(
 				"Failed to init jetty rsrc, index: %d, ret: %d.\n",
 				i, ret);
 			goto uninit_rsrc;
 		}
 	}
-	ubcore_log_info("Finish to init jetty resource.\n");
+	ubcore_log_info_rl("Finish to init jetty resource.\n");
 
 	return 0;
 uninit_rsrc:
@@ -1023,14 +1023,14 @@ ubmad_create_device_priv_resources(struct ubmad_device_priv *dev_priv)
 
 	/* check */
 	if (dev_priv->valid) {
-		ubcore_log_warn("dev_priv rsrc already inited. dev_name: %s\n",
+		ubcore_log_warn_rl("dev_priv rsrc already inited. dev_name: %s\n",
 			      device->dev_name);
 		return 0;
 	}
 
 	eid_list = ubcore_get_eid_list(device, &cnt);
 	if (eid_list == NULL || cnt == 0) {
-		ubcore_log_warn(
+		ubcore_log_warn_rl(
 			"No eid_list in device: %s, do not create wk-jetty resource.\n",
 			device->dev_name);
 		return 0;
@@ -1038,7 +1038,7 @@ ubmad_create_device_priv_resources(struct ubmad_device_priv *dev_priv)
 
 	ret = ubmad_init_jetty_rsrc_array(dev_priv->jetty_rsrc, dev_priv);
 	if (ret != 0) {
-		ubcore_log_err("Failed to init jetty rsrc array, ret: %d.\n",
+		ubcore_log_err_rl("Failed to init jetty rsrc array, ret: %d.\n",
 			     ret);
 		return ret;
 	}
@@ -1129,7 +1129,7 @@ static int ubmad_open_device(struct ubcore_device *device)
 	dev_priv->rt_wq = alloc_workqueue("%s",
 		WQ_UNBOUND | WQ_HIGHPRI | WQ_MEM_RECLAIM, 0, "ubmad rt_wq");
 	if (IS_ERR_OR_NULL(dev_priv->rt_wq)) {
-		ubcore_log_err("create rt_wq failed. dev_name: %s\n",
+		ubcore_log_err_rl("create rt_wq failed. dev_name: %s\n",
 			     device->dev_name);
 		ubcore_unregister_event_handler(dev_priv->device,
 						&dev_priv->handler);
@@ -1140,7 +1140,7 @@ static int ubmad_open_device(struct ubcore_device *device)
 	dev_priv->conn_wq = alloc_workqueue("%s",
 		WQ_UNBOUND | WQ_HIGHPRI | WQ_MEM_RECLAIM, 0, "ubmad conn_wq");
 	if (IS_ERR_OR_NULL(dev_priv->conn_wq)) {
-		ubcore_log_err("create conn_wq failed. dev_name: %s\n",
+		ubcore_log_err_rl("create conn_wq failed. dev_name: %s\n",
 			     device->dev_name);
 		drain_workqueue(dev_priv->rt_wq);
 		destroy_workqueue(dev_priv->rt_wq);
@@ -1167,7 +1167,7 @@ static void ubmad_rsrc_notify_close(struct ubmad_jetty_resource *rsrc)
 
 	if (IS_ERR_OR_NULL(rsrc->jetty) || IS_ERR_OR_NULL(rsrc->send_seg) ||
 	    IS_ERR_OR_NULL(rsrc->send_seg_bitmap)) {
-		ubcore_log_warn("Invalid parameter.\n");
+		ubcore_log_warn_rl("Invalid parameter.\n");
 		return;
 	}
 
@@ -1191,7 +1191,7 @@ static void ubmad_notify_close(struct ubcore_device *device)
 	dev_priv = ubmad_get_device_priv_lockless(device);
 	spin_unlock_irqrestore(&g_ubmad_device_list_lock, flag);
 	if (dev_priv == NULL) {
-		ubcore_log_err("Failed to get dev_priv, dev_name: %s\n",
+		ubcore_log_err_rl("Failed to get dev_priv, dev_name: %s\n",
 			     device->dev_name);
 		return;
 	}
@@ -1217,7 +1217,7 @@ static int ubmad_close_device(struct ubcore_device *device)
 	dev_priv = ubmad_get_device_priv_lockless(device);
 	if (dev_priv == NULL) {
 		spin_unlock_irqrestore(&g_ubmad_device_list_lock, flag);
-		ubcore_log_err("Failed to get dev_priv, dev_name: %s\n",
+		ubcore_log_err_rl("Failed to get dev_priv, dev_name: %s\n",
 			     device->dev_name);
 		return -ENODEV;
 	}
@@ -1238,7 +1238,7 @@ static int ubmad_add_device(struct ubcore_device *device)
 
 	ret = ubmad_open_device(device);
 	if (ret != 0) {
-		ubcore_log_err(
+		ubcore_log_err_rl(
 			"fail to open mad device, dev_name: %s, ret: %d.\n",
 			device->dev_name, ret);
 		return ret;
@@ -1255,7 +1255,7 @@ static void ubmad_remove_device(struct ubcore_device *device, void *client_ctx)
 
 	ret = ubmad_close_device(device);
 	if (ret != 0)
-		ubcore_log_err("Failed to close ubmad device, dev_name: %s.\n",
+		ubcore_log_err_rl("Failed to close ubmad device, dev_name: %s.\n",
 			     device->dev_name);
 }
 
@@ -1275,14 +1275,14 @@ int ubmad_init(void)
 
 	ret = ubcore_register_main_ue_eid_event_cb(ubmad_on_main_ue_eid_event);
 	if (ret != 0) {
-		ubcore_log_err("Failed to register main ue eid event cb, ret: %d.\n",
+		ubcore_log_err_rl("Failed to register main ue eid event cb, ret: %d.\n",
 			       ret);
 		return ret;
 	}
 
 	ret = ubcore_register_client(&g_ubmad_client);
 	if (ret != 0) {
-		ubcore_log_err("Failed to register ub_mad client, ret: %d.\n",
+		ubcore_log_err_rl("Failed to register ub_mad client, ret: %d.\n",
 			     ret);
 		(void)ubcore_unregister_main_ue_eid_event_cb(
 			ubmad_on_main_ue_eid_event);
@@ -1357,13 +1357,13 @@ struct ubmad_agent *ubmad_register_agent(struct ubcore_device *device,
 
 	/* check inputs */
 	if (IS_ERR_OR_NULL(device)) {
-		ubcore_log_err("device nullptr\n");
+		ubcore_log_err_rl("device nullptr\n");
 		return ERR_PTR(-EINVAL);
 	}
 	if (IS_ERR_OR_NULL(send_handler))
-		ubcore_log_warn("send_handler null\n");
+		ubcore_log_warn_rl("send_handler null\n");
 	if (IS_ERR_OR_NULL(recv_handler))
-		ubcore_log_warn("recv_handler null\n");
+		ubcore_log_warn_rl("recv_handler null\n");
 
 	/* create agent_priv */
 	agent_priv = kzalloc(sizeof(struct ubmad_agent_priv), GFP_KERNEL);
@@ -1374,13 +1374,13 @@ struct ubmad_agent *ubmad_register_agent(struct ubcore_device *device,
 	agent_priv->jfce_wq_s = alloc_workqueue("%s",
 		WQ_UNBOUND | WQ_HIGHPRI | WQ_MEM_RECLAIM, 0, "ubmad jfce_wq_s");
 	if (IS_ERR_OR_NULL(agent_priv->jfce_wq_s)) {
-		ubcore_log_err("alloc agent_priv workqueue_s failed.\n");
+		ubcore_log_err_rl("alloc agent_priv workqueue_s failed.\n");
 		goto err_alloc_wq_s;
 	}
 	agent_priv->jfce_wq_r = alloc_workqueue("%s",
 		WQ_UNBOUND | WQ_HIGHPRI | WQ_MEM_RECLAIM, 0, "ubmad jfce_wq_r");
 	if (IS_ERR_OR_NULL(agent_priv->jfce_wq_r)) {
-		ubcore_log_err("alloc agent_priv workqueue_r failed.\n");
+		ubcore_log_err_rl("alloc agent_priv workqueue_r failed.\n");
 		goto err_alloc_wq_r;
 	}
 
@@ -1414,7 +1414,7 @@ int ubmad_unregister_agent(struct ubmad_agent *agent)
 	struct ubmad_agent_priv *agent_priv;
 
 	if (IS_ERR_OR_NULL(agent)) {
-		ubcore_log_err("agent nullptr\n");
+		ubcore_log_err_rl("agent nullptr\n");
 		return -EINVAL;
 	}
 
