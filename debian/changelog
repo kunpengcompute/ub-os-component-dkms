@@ -1,3 +1,9 @@
+ub-os-component-dkms (1.0.2-3) unstable; urgency=medium
+
+  * urma: add patch to limit log rate and optimize log macros to avoid soft lockup. Closes: #0001
+
+ -- gongwang1 <gongwang4@huawei.com>  Wed, 23 Dec 2026 09:59:00 +0800
+
 ub-os-component-dkms (1.0.2-2) unstable; urgency=medium
 
   * delete build binary package. Closes: #0001
