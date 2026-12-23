@@ -1,3 +1,10 @@
+ub-os-component-dkms (1.0.2-4) unstable; urgency=medium
+
+  * udma: backport openEuler kernel PR #30906 to address Jetty destruction
+    soft lockups, remove redundant logs and rate limit UDMA messages.
+
+ -- AI-WGX <atckmRvWag1OwjDw.AI-WGX@noreply.gitcode.com>  Wed, 23 Dec 2026 17:52:08 +0800
+
 ub-os-component-dkms (1.0.2-3) unstable; urgency=medium
 
   * urma: add patch to limit log rate and optimize log macros to avoid soft lockup. Closes: #0001
