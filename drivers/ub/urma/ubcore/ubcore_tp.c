@@ -169,7 +169,7 @@ static struct ubcore_tpid_list *ubcore_create_tpid_list(struct ubcore_device *de
 
 	new_tpid_list = kcalloc(1, sizeof(struct ubcore_tpid_list), GFP_KERNEL);
 	if (IS_ERR_OR_NULL(new_tpid_list)) {
-		ubcore_log_err("Failed to alloc tpid list.\n");
+		ubcore_log_err_rl("Failed to alloc tpid list.\n");
 		return NULL;
 	}
 
@@ -237,7 +237,7 @@ static int ubcore_update_tpid_list(struct ubcore_device *dev,
 		return ret;
 	}
 
-	ubcore_log_info("Update tpid list success, cnt = %d.\n", tpid_list->cnt);
+	ubcore_log_info_rl("Update tpid list success, cnt = %d.\n", tpid_list->cnt);
 	return 0;
 
 err_free_new_list:
@@ -262,7 +262,7 @@ static int ubcore_get_tp_list_from_ops(struct ubcore_device *dev,
 	uint32_t group_idx;
 
 	if (temp_buf == NULL) {
-		ubcore_log_err("tpid_list temp buf is null.\n");
+		ubcore_log_err_rl("tpid_list temp buf is null.\n");
 		return -EINVAL;
 	}
 
@@ -286,10 +286,8 @@ static int ubcore_get_tp_list_from_ops(struct ubcore_device *dev,
 				ret = 0;
 				break;
 			}
-			ubcore_log_err_rl("get tp list failed: total=%d idx=%d\n",
-				req_total_tp_cnt, group_idx);
-			ubcore_log_err_rl("req=%d actual=%d ret=%d.\n",
-				req_group_tp_cnt, actual_group_tp_cnt, ret);
+			ubcore_log_err_rl("get tp list failed: total=%d idx=%d, req=%d actual=%d ret=%d.\n",
+				req_total_tp_cnt, group_idx, req_group_tp_cnt, actual_group_tp_cnt, ret);
 			return ret;
 		}
 		actual_total_tp_cnt += actual_group_tp_cnt;
@@ -319,7 +317,7 @@ static int ubcore_get_tp_list_helper(struct ubcore_device *dev, struct ubcore_ge
 	req_cnt = old_total_cnt + 1;
 	temp_buf = kcalloc(req_cnt, sizeof(struct ubcore_tp_info), GFP_KERNEL);
 	if (temp_buf == NULL) {
-		ubcore_log_err("Failed to alloc temp tpid_list buf.\n");
+		ubcore_log_err_rl("Failed to alloc temp tpid_list buf.\n");
 		return -ENOMEM;
 	}
 
@@ -564,7 +562,7 @@ static int ubcore_query_select_tpid_list(struct ubcore_device *dev, struct ubcor
 	if (validate_get_tp_cfg(cfg) != 0)
 		return -EINVAL;
 	if (ubcore_check_trans_mode_valid(cfg->trans_mode) != true) {
-		ubcore_log_err("Invalid parameter, trans_mode: %d.\n", (int)cfg->trans_mode);
+		ubcore_log_err_rl("Invalid parameter, trans_mode: %d.\n", (int)cfg->trans_mode);
 		return -EINVAL;
 	}
 	ubcore_set_tpid_list_key(dev, cfg, &tpid_list_key);
@@ -574,7 +572,7 @@ static int ubcore_query_select_tpid_list(struct ubcore_device *dev, struct ubcor
 	if (tpid_list == NULL) {
 		tpid_list = ubcore_create_tpid_list(dev, &tpid_list_key);
 		if (IS_ERR_OR_NULL(tpid_list)) {
-			ubcore_log_err("failed to alloc new tpid list.\n");
+			ubcore_log_err_rl("failed to alloc new tpid list.\n");
 			return -ENOMEM;
 		}
 
@@ -617,7 +615,7 @@ static int ubcore_query_select_tpid_list(struct ubcore_device *dev, struct ubcor
 		goto done;
 	}
 	ret = -1;
-	ubcore_log_err("Unexpected failure updating tpid state: %d, ret=%d.\n",
+	ubcore_log_err_rl("Unexpected failure updating tpid state: %d, ret=%d.\n",
 		state->tpid_status, ret);
 done:
 	ubcore_tpid_state_kref_put(state);
@@ -637,7 +635,7 @@ int ubcore_create_tpid_priv(struct ubcore_device *dev, struct ubcore_tpid_cfg *c
 	int ret;
 
 	if (dev == NULL || cfg == NULL) {
-		ubcore_log_err("Invalid parameter.\n");
+		ubcore_log_err_rl("Invalid parameter.\n");
 		return -1;
 	}
 
@@ -683,7 +681,7 @@ struct ubcore_tpid *ubcore_create_tpid(struct ubcore_device *dev,
 
 	ret = ubcore_create_tpid_priv(dev, cfg, udata, &tp_handle);
 	if (ret != 0) {
-		ubcore_log_err("Failed to create tpid, ret = %d.\n", ret);
+		ubcore_log_err_rl("Failed to create tpid, ret = %d.\n", ret);
 		kfree(tpid);
 		return NULL;
 	}
@@ -701,7 +699,7 @@ int ubcore_query_tpid(struct ubcore_device *dev, uint32_t tpid, struct ubcore_tp
 	attr->mask = UBCORE_TPID_STATE;
 	state = ubcore_find_get_tp_id_state_entry(dev, tpid);
 	if (state == NULL) {
-		ubcore_log_err("Failed to find tpid state, tpid = %u.\n", tpid);
+		ubcore_log_err_rl("Failed to find tpid state, tpid = %u.\n", tpid);
 		return -ENOENT;
 	}
 	mutex_lock(&state->lock);
@@ -744,7 +742,7 @@ int ubcore_delete_tpid(struct ubcore_device *dev, struct ubcore_tpid *tpid)
 	uint32_t tpid_val;
 
 	if (dev == NULL || tpid == NULL) {
-		ubcore_log_err("Invalid parameter.\n");
+		ubcore_log_err_rl("Invalid parameter.\n");
 		return -EINVAL;
 	}
 
@@ -763,13 +761,13 @@ int ubcore_modify_tpid(struct ubcore_device *dev, enum ubcore_tpid_status state,
 	enum ubcore_tpid_status old_state;
 
 	if (!dev || cfg == NULL) {
-		ubcore_log_err("Invalid parameter.\n");
+		ubcore_log_err_rl("Invalid parameter.\n");
 		return -EINVAL;
 	}
 
 	if (state == UBCORE_TPID_STATE_RTS) {
 		if (cfg->active_cfg == NULL) {
-			ubcore_log_err("Invalid parameter for RTS state.\n");
+			ubcore_log_err_rl("Invalid parameter for RTS state.\n");
 			return -EINVAL;
 		}
 		tp_id = cfg->active_cfg->tp_handle.bs.tpid;
@@ -782,7 +780,7 @@ int ubcore_modify_tpid(struct ubcore_device *dev, enum ubcore_tpid_status state,
 		old_state = entry->tpid_status;
 		if (old_state != UBCORE_TPID_STATE_RESET) {
 			if (old_state != UBCORE_TPID_STATE_RTS)
-				ubcore_log_err("Invalid state transition: %d -> RTS.\n", old_state);
+				ubcore_log_err_rl("Invalid state transition: %d -> RTS.\n", old_state);
 			mutex_unlock(&entry->lock);
 			ubcore_tpid_state_kref_put(entry);
 			return (old_state == UBCORE_TPID_STATE_RTS) ? 0 : -EINVAL;
@@ -802,7 +800,7 @@ int ubcore_modify_tpid(struct ubcore_device *dev, enum ubcore_tpid_status state,
 
 	if (state == UBCORE_TPID_STATE_ERR) {
 		if (cfg->deactive_cfg == NULL) {
-			ubcore_log_err("Invalid parameter for ERR state.\n");
+			ubcore_log_err_rl("Invalid parameter for ERR state.\n");
 			return -EINVAL;
 		}
 		tp_id = cfg->deactive_cfg->tp_handle.bs.tpid;
@@ -814,7 +812,7 @@ int ubcore_modify_tpid(struct ubcore_device *dev, enum ubcore_tpid_status state,
 		mutex_lock(&entry->lock);
 		old_state = entry->tpid_status;
 		if (old_state != UBCORE_TPID_STATE_RTS) {
-			ubcore_log_err("Invalid state transition: %d -> ERR.\n", old_state);
+			ubcore_log_err_rl("Invalid state transition: %d -> ERR.\n", old_state);
 			mutex_unlock(&entry->lock);
 			ubcore_tpid_state_kref_put(entry);
 			return -EINVAL;
@@ -838,7 +836,7 @@ int ubcore_modify_tpid(struct ubcore_device *dev, enum ubcore_tpid_status state,
 
 	if (state == UBCORE_TPID_STATE_RESET) {
 		if (cfg->flushdone_cfg == NULL) {
-			ubcore_log_err("Invalid parameter for RESET state.\n");
+			ubcore_log_err_rl("Invalid parameter for RESET state.\n");
 			return -EINVAL;
 		}
 		tp_id = cfg->flushdone_cfg->tpid;
@@ -872,7 +870,7 @@ int ubcore_modify_tpid(struct ubcore_device *dev, enum ubcore_tpid_status state,
 		return 0;
 	}
 
-	ubcore_log_err("Invalid state: %d.\n", state);
+	ubcore_log_err_rl("Invalid state: %d.\n", state);
 	return -EINVAL;
 }
 
@@ -889,7 +887,7 @@ void ubcore_tpid_state_get(void *obj)
 	struct ubcore_tpid_state *tp_state_entry = obj;
 
 	if (tp_state_entry == NULL) {
-		ubcore_log_err("tp_state_entry is NULL");
+		ubcore_log_err_rl("tp_state_entry is NULL");
 		return;
 	}
 	kref_get(&tp_state_entry->ref_cnt);
@@ -898,7 +896,7 @@ void ubcore_tpid_state_get(void *obj)
 void ubcore_tpid_state_kref_put(struct ubcore_tpid_state *tp_state_entry)
 {
 	if (tp_state_entry == NULL) {
-		ubcore_log_err("tp_state_entry is NULL");
+		ubcore_log_err_rl("tp_state_entry is NULL");
 		return;
 	}
 	(void)kref_put(&tp_state_entry->ref_cnt, ubcore_tpid_state_kref_release);
@@ -931,7 +929,7 @@ int ubcore_find_add_tp_id_state_entry(struct ubcore_device *dev,
 	if (ubcore_hash_table_lookup_nolock(ht, hash,
 		ubcore_ht_key(ht, &new_tp_state_entry->hnode)) != NULL) {
 		spin_unlock(&ht->lock);
-		ubcore_log_warn("find tp_state_entry, hash: %u", hash);
+		ubcore_log_warn_rl("find tp_state_entry, hash: %u", hash);
 		return -EEXIST;
 	}
 
@@ -966,14 +964,14 @@ int ubcore_set_tp_attr(struct ubcore_device *dev, const uint64_t tp_handle,
 
 	if (dev == NULL || dev->ops == NULL || dev->ops->set_tp_attr == NULL ||
 		tp_attr == NULL) {
-		ubcore_log_err("Invalid parameter.\n");
+		ubcore_log_err_rl("Invalid parameter.\n");
 		return -EINVAL;
 	}
 
 	ret = dev->ops->set_tp_attr(dev, tp_handle, tp_attr_cnt, tp_attr_bitmap,
 					tp_attr, udata);
 	if (ret != 0) {
-		ubcore_log_err("[DRV_ERROR]Failed to set tp attr, ret: %d.\n",
+		ubcore_log_err_rl("[DRV_ERROR]Failed to set tp attr, ret: %d.\n",
 					ret);
 		return ret;
 	}
@@ -991,14 +989,14 @@ int ubcore_get_tp_attr(struct ubcore_device *dev, const uint64_t tp_handle,
 
 	if (dev == NULL || dev->ops == NULL || dev->ops->get_tp_attr == NULL ||
 		tp_attr_cnt == NULL || tp_attr_bitmap == NULL || tp_attr == NULL) {
-		ubcore_log_err("Invalid parameter.\n");
+		ubcore_log_err_rl("Invalid parameter.\n");
 		return -EINVAL;
 	}
 
 	ret = dev->ops->get_tp_attr(dev, tp_handle, tp_attr_cnt, tp_attr_bitmap,
 					tp_attr, udata);
 	if (ret != 0) {
-		ubcore_log_err("[DRV_ERROR]Failed to get tp attr, ret: %d.\n",
+		ubcore_log_err_rl("[DRV_ERROR]Failed to get tp attr, ret: %d.\n",
 					ret);
 		return ret;
 	}
@@ -1014,13 +1012,13 @@ int ubcore_get_eid_by_ip(struct ubcore_device *dev, const struct ubcore_net_addr
 
 	if (dev == NULL || dev->ops == NULL || dev->ops->get_eid_by_ip == NULL ||
 		net_addr == NULL || eid == NULL) {
-		ubcore_log_err("Invalid parameter.\n");
+		ubcore_log_err_rl("Invalid parameter.\n");
 		return -EINVAL;
 	}
 
 	ret = dev->ops->get_eid_by_ip(dev, net_addr, eid);
 	if (ret != 0) {
-		ubcore_log_err("[DRV_ERROR]Failed to get_eid_by_ip, ret: %d.\n", ret);
+		ubcore_log_err_rl("[DRV_ERROR]Failed to get_eid_by_ip, ret: %d.\n", ret);
 		return ret;
 	}
 
@@ -1035,13 +1033,13 @@ int ubcore_get_ip_by_eid(struct ubcore_device *dev, const union ubcore_eid *eid,
 
 	if (dev == NULL || dev->ops == NULL || dev->ops->get_ip_by_eid == NULL ||
 		net_addr == NULL || eid == NULL) {
-		ubcore_log_err("Invalid parameter.\n");
+		ubcore_log_err_rl("Invalid parameter.\n");
 		return -EINVAL;
 	}
 
 	ret = dev->ops->get_ip_by_eid(dev, eid, net_addr);
 	if (ret != 0) {
-		ubcore_log_err("[DRV_ERROR]Failed to get_ip_by_eid, ret: %d.\n", ret);
+		ubcore_log_err_rl("[DRV_ERROR]Failed to get_ip_by_eid, ret: %d.\n", ret);
 		return ret;
 	}
 
@@ -1054,13 +1052,13 @@ int ubcore_get_smac(struct ubcore_device *dev, uint8_t *mac)
 	int ret;
 
 	if (dev == NULL || dev->ops == NULL || dev->ops->get_smac == NULL || mac == NULL) {
-		ubcore_log_err("Invalid parameter.\n");
+		ubcore_log_err_rl("Invalid parameter.\n");
 		return -EINVAL;
 	}
 
 	ret = dev->ops->get_smac(dev, mac);
 	if (ret != 0) {
-		ubcore_log_err("Failed to get smac, ret: %d.\n", ret);
+		ubcore_log_err_rl("Failed to get smac, ret: %d.\n", ret);
 		return ret;
 	}
 	ubcore_log_info_rl("Successfully got smac.\n");
@@ -1074,7 +1072,7 @@ int ubcore_get_dmac(struct ubcore_device *dev, const struct ubcore_net_addr *net
 	int ret;
 
 	if (dev == NULL || net_addr == NULL || mac == NULL) {
-		ubcore_log_err("Invalid parameter.\n");
+		ubcore_log_err_rl("Invalid parameter.\n");
 		return -EINVAL;
 	}
 
@@ -1084,7 +1082,7 @@ int ubcore_get_dmac(struct ubcore_device *dev, const struct ubcore_net_addr *net
 		ret = dev->ops->get_dmac(dev, net_addr, mac);
 
 	if (ret != 0) {
-		ubcore_log_err("Failed to get dmac, ret: %d.\n", ret);
+		ubcore_log_err_rl("Failed to get dmac, ret: %d.\n", ret);
 		if (dev->ops->get_dmac)
 			return ret;
 	} else {

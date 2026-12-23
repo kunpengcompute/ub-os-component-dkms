@@ -69,7 +69,7 @@ void ubcore_add_async_wait_list(struct ubcore_vtpn *vtpn,
 	struct ubcore_vtpn_wait_cb_node_imp *new_node;
 
 	if (vtpn == NULL || para == NULL) {
-		ubcore_log_err("invalid parameter");
+		ubcore_log_err_rl("invalid parameter");
 		return;
 	}
 
@@ -103,7 +103,7 @@ void ubcore_del_async_wait_list(struct ubcore_vtpn *vtpn)
 	struct ubcore_unbind_cb *unbind_cb;
 
 	if (vtpn == NULL) {
-		ubcore_log_err("invalid parameter");
+		ubcore_log_err_rl("invalid parameter");
 		return;
 	}
 
@@ -205,12 +205,12 @@ static int ubcore_handle_create_vtp_resp(struct ubcore_device *dev,
 	struct ubcore_vtpn *vtpn = (struct ubcore_vtpn *)user_arg;
 
 	if (resp == NULL || resp->len < sizeof(struct ubcore_create_vtp_resp)) {
-		ubcore_log_err("invalid ubcore_create_vtp_resp len");
+		ubcore_log_err_rl("invalid ubcore_create_vtp_resp len");
 		return (int)UBCORE_MSG_RESP_FAIL;
 	}
 
 	if (vtpn == NULL) {
-		ubcore_log_err("invalid user_arg, vtpn == NULL");
+		ubcore_log_err_rl("invalid user_arg, vtpn == NULL");
 		return (int)UBCORE_MSG_RESP_FAIL;
 	}
 
@@ -218,18 +218,18 @@ static int ubcore_handle_create_vtp_resp(struct ubcore_device *dev,
 
 	switch (vtp_resp->ret) {
 	case UBCORE_MSG_RESP_FAIL:
-		ubcore_log_err("failed to create vtp: response error.\n");
+		ubcore_log_err_rl("failed to create vtp: response error.\n");
 		break;
 	case UBCORE_MSG_RESP_IN_PROGRESS:
-		ubcore_log_err(
+		ubcore_log_err_rl(
 			"failed: try to del vtp which is being created. Try again later.\n");
 		break;
 	case UBCORE_MSG_RESP_RC_JETTY_ALREADY_BIND:
-		ubcore_log_err(
+		ubcore_log_err_rl(
 			"failed: rc jetty already bind by other jetty.\n");
 		break;
 	case UBCORE_MSG_RESP_LIMIT_RATE:
-		ubcore_log_err(
+		ubcore_log_err_rl(
 			"failed: the current link setup speed has reached the maximum value.\n");
 		break;
 	case UBCORE_MSG_RESP_SUCCESS:
@@ -237,7 +237,7 @@ static int ubcore_handle_create_vtp_resp(struct ubcore_device *dev,
 		vtpn->vtpn = vtp_resp->vtpn;
 		break;
 	default:
-		ubcore_log_err(
+		ubcore_log_err_rl(
 			"unknown the state of vtp reply to create. state: %d\n",
 			vtp_resp->ret);
 		break;
@@ -339,7 +339,7 @@ void ubcore_wait_connect_vtp_resp_intime(struct ubcore_msg_session *s,
 	struct ubcore_req *req;
 	int ret;
 
-	ubcore_log_info("Success to wait connect vtp resp intime.\n");
+	ubcore_log_info_rl("Success to wait connect vtp resp intime.\n");
 	if (s->req == NULL)
 		return;
 	req = s->req;
@@ -352,7 +352,7 @@ void ubcore_wait_connect_vtp_resp_intime(struct ubcore_msg_session *s,
 
 	vtpn = ubcore_find_get_vtpn(dev, &param);
 	if (vtpn == NULL) {
-		ubcore_log_err("Failed to find vtpn, seid : " EID_FMT
+		ubcore_log_err_rl("Failed to find vtpn, seid : " EID_FMT
 			       ", deid : " EID_FMT ".\n",
 			       EID_ARGS(param.local_eid),
 			       EID_ARGS(param.peer_eid));
@@ -388,13 +388,13 @@ static void ubcore_wait_connect_vtp_resp_timeout_inner(
 	struct ubcore_vtpn *vtpn;
 
 	if (param == NULL || dev == NULL) {
-		ubcore_log_err("dev or param is null.\n");
+		ubcore_log_err_rl("dev or param is null.\n");
 		return;
 	}
 
 	vtpn = ubcore_find_get_vtpn(dev, param);
 	if (vtpn == NULL) {
-		ubcore_log_err("Failed to find vtpn.\n");
+		ubcore_log_err_rl("Failed to find vtpn.\n");
 		return;
 	}
 
@@ -422,18 +422,18 @@ static void ubcore_wait_connect_vtp_resp_timeout(struct work_struct *work)
 	struct ubcore_wait_vtpn_resp_work *wait_work;
 	struct ubcore_msg_session *s;
 
-	ubcore_log_info("Failed to wait connect vtp resp, time out.\n");
+	ubcore_log_info_rl("Failed to wait connect vtp resp, time out.\n");
 	wait_work = container_of(work, struct ubcore_wait_vtpn_resp_work,
 				 delay_work.work);
 
 	s = ubcore_find_msg_session(wait_work->msg_id);
 	if (s == NULL) {
-		ubcore_log_err("Failed to find msg session.\n");
+		ubcore_log_err_rl("Failed to find msg session.\n");
 		return;
 	}
 
 	if (!ubcore_set_session_finish(s)) {
-		ubcore_log_err("Failed to trylock and modify state.\n");
+		ubcore_log_err_rl("Failed to trylock and modify state.\n");
 		(void)kref_put(&s->kref, ubcore_free_msg_session);
 		return;
 	}
@@ -481,7 +481,7 @@ ubcore_queue_wait_connect_vtp_resp_task(struct ubcore_device *dev,
 					&wait_work->delay_work,
 					msecs_to_jiffies(wait_work->timeout));
 	if (ret != 0) {
-		ubcore_log_err("Failed to queue wait connect vtp resp work.\n");
+		ubcore_log_err_rl("Failed to queue wait connect vtp resp work.\n");
 		kfree(wait_work);
 		return NULL;
 	}
@@ -528,7 +528,7 @@ static int ubcore_handle_del_vtp_resp(struct ubcore_device *dev,
 
 	if (resp == NULL ||
 	    resp->len < sizeof(struct ubcore_destroy_vtp_resp)) {
-		ubcore_log_err("invalid parameter");
+		ubcore_log_err_rl("invalid parameter");
 		return (int)UBCORE_MSG_RESP_FAIL;
 	}
 
@@ -537,17 +537,17 @@ static int ubcore_handle_del_vtp_resp(struct ubcore_device *dev,
 	case UBCORE_MSG_RESP_SUCCESS:
 		break;
 	case UBCORE_MSG_RESP_FAIL:
-		ubcore_log_err("failed to destroy vtp: response error");
+		ubcore_log_err_rl("failed to destroy vtp: response error");
 		break;
 	case UBCORE_MSG_RESP_IN_PROGRESS:
-		ubcore_log_err(
+		ubcore_log_err_rl(
 			"failed: try to del vtp which is being deleted. Try again later.\n");
 		break;
 	/* the status of the delete vtp reply is unknown */
 	case UBCORE_MSG_RESP_RC_JETTY_ALREADY_BIND:
 	case UBCORE_MSG_RESP_LIMIT_RATE:
 	default:
-		ubcore_log_err("failed: the state of vtp reply to del is:%d.\n",
+		ubcore_log_err_rl("failed: the state of vtp reply to del is:%d.\n",
 			       vtp_resp->ret);
 		break;
 	}
@@ -635,10 +635,10 @@ void ubcore_wait_disconnect_vtp_resp_intime(struct ubcore_msg_session *s,
 	struct ubcore_vtpn *vtpn;
 	int ret;
 
-	ubcore_log_info("Success to wait disconnect vtp resp intime.\n");
+	ubcore_log_info_rl("Success to wait disconnect vtp resp intime.\n");
 	vtpn = s->vtpn;
 	if (vtpn == NULL) {
-		ubcore_log_err("vtpn is null.\n");
+		ubcore_log_err_rl("vtpn is null.\n");
 		return;
 	}
 
@@ -658,7 +658,7 @@ void ubcore_wait_disconnect_vtp_resp_intime(struct ubcore_msg_session *s,
 	mutex_unlock(&vtpn->state_lock);
 
 	if (atomic_read(&vtpn->use_cnt) == 0) {
-		ubcore_log_info("vtpn use_cnt is 0, destroy vtpn, vtpn: %u.\n",
+		ubcore_log_info_rl("vtpn use_cnt is 0, destroy vtpn, vtpn: %u.\n",
 				vtpn->vtpn);
 		if (ret == 0 || ret == -ENOENT ||
 		    ubcore_queue_destroy_vtp_task(dev, vtpn, 0) != 0)
@@ -671,7 +671,7 @@ static void ubcore_wait_disconnect_vtp_resp_timeout_inner(
 	struct ubcore_wait_vtpn_resp_work *wait_work)
 {
 	if (vtpn == NULL || dev == NULL) {
-		ubcore_log_err("vtpn or dev is null.\n");
+		ubcore_log_err_rl("vtpn or dev is null.\n");
 		return;
 	}
 
@@ -695,18 +695,18 @@ static void ubcore_wait_disconnect_vtp_resp_timeout(struct work_struct *work)
 	struct ubcore_wait_vtpn_resp_work *wait_work;
 	struct ubcore_msg_session *s;
 
-	ubcore_log_info("Failed to wait disconnect vtp resp, time out.\n");
+	ubcore_log_info_rl("Failed to wait disconnect vtp resp, time out.\n");
 	wait_work = container_of(work, struct ubcore_wait_vtpn_resp_work,
 				 delay_work.work);
 
 	s = ubcore_find_msg_session(wait_work->msg_id);
 	if (s == NULL) {
-		ubcore_log_err("Failed to find msg session.\n");
+		ubcore_log_err_rl("Failed to find msg session.\n");
 		return;
 	}
 
 	if (!ubcore_set_session_finish(s)) {
-		ubcore_log_err("Failed to trylock and modify state.\n");
+		ubcore_log_err_rl("Failed to trylock and modify state.\n");
 		(void)kref_put(&s->kref, ubcore_free_msg_session);
 		return;
 	}
@@ -754,7 +754,7 @@ ubcore_queue_wait_disconnect_vtp_resp_task(struct ubcore_device *dev,
 					&wait_work->delay_work,
 					msecs_to_jiffies(wait_work->timeout));
 	if (ret != 0) {
-		ubcore_log_err(
+		ubcore_log_err_rl(
 			"Failed to queue wait disconnect vtp resp work.\n");
 		kfree(wait_work);
 		return NULL;
@@ -804,7 +804,7 @@ static struct ubcore_vtpn *ubcore_alloc_vtpn(struct ubcore_device *dev,
 
 	vtpn = dev->ops->alloc_vtpn(dev);
 	if (IS_ERR_OR_NULL(vtpn)) {
-		ubcore_log_err("failed to alloc vtpn!, dev_name:%s",
+		ubcore_log_err_rl("failed to alloc vtpn!, dev_name:%s",
 			       dev->dev_name);
 		return UBCORE_CHECK_RETURN_ERR_PTR(vtpn, UBCORE_DRV_ERRNO);
 	}
@@ -903,7 +903,7 @@ static void ubcore_vtp_kref_release(struct kref *ref_cnt)
 
 void ubcore_vtp_kref_put(struct ubcore_vtp *vtp)
 {
-	ubcore_log_debug("put vtpn:%u, dev:%s,, refcnt to: %u", vtp->cfg.vtpn,
+	ubcore_log_debug_rl("put vtpn:%u, dev:%s,, refcnt to: %u", vtp->cfg.vtpn,
 			 vtp->ub_dev->dev_name, kref_read(&vtp->ref_cnt) - 1);
 	(void)kref_put(&vtp->ref_cnt, ubcore_vtp_kref_release);
 }
@@ -912,7 +912,7 @@ void ubcore_vtp_get(void *obj)
 {
 	struct ubcore_vtp *vtp = obj;
 
-	ubcore_log_debug("get vtpn:%u, dev:%s,, refcnt to: %u", vtp->cfg.vtpn,
+	ubcore_log_debug_rl("get vtpn:%u, dev:%s,, refcnt to: %u", vtp->cfg.vtpn,
 			 vtp->ub_dev->dev_name, kref_read(&vtp->ref_cnt) + 1);
 	kref_get(&vtp->ref_cnt);
 }
@@ -922,13 +922,13 @@ static int ubcore_free_vtpn(struct ubcore_vtpn *vtpn)
 	struct ubcore_device *dev = vtpn->ub_dev;
 
 	if (dev == NULL || dev->ops == NULL || dev->ops->free_vtpn == NULL) {
-		ubcore_log_err(
+		ubcore_log_err_rl(
 			"dev == NULL || dev->ops == NULL || dev->ops->free_vtpn == NULL");
 		return -EINVAL;
 	}
 
 	if (atomic_read(&vtpn->use_cnt) > 0) {
-		ubcore_log_info("vtpn in use, vtpn id = %u, vtpn use_cnt = %d",
+		ubcore_log_info_rl("vtpn in use, vtpn id = %u, vtpn use_cnt = %d",
 				vtpn->vtpn, atomic_read(&vtpn->use_cnt));
 		return 0;
 	}
@@ -948,7 +948,7 @@ static int ubcore_free_vtpn(struct ubcore_vtpn *vtpn)
 static int ubcore_free_vtpn_ctrlplane(struct ubcore_vtpn *vtpn)
 {
 	if (atomic_read(&vtpn->use_cnt) > 0) {
-		ubcore_log_info("vtpn in use, vtpn id = %u, vtpn use_cnt = %d",
+		ubcore_log_info_rl("vtpn in use, vtpn id = %u, vtpn use_cnt = %d",
 				vtpn->vtpn, atomic_read(&vtpn->use_cnt));
 		return 0;
 	}
@@ -958,7 +958,7 @@ static int ubcore_free_vtpn_ctrlplane(struct ubcore_vtpn *vtpn)
 	mutex_destroy(&vtpn->state_lock);
 
 	if (vtpn->tp_handle == 0)
-		ubcore_log_err("Invalid tp_handle.\n");
+		ubcore_log_err_rl("Invalid tp_handle.\n");
 	else
 		(void)ubcore_delete_tpid_priv(vtpn->ub_dev, vtpn->vtpn);
 
@@ -1006,7 +1006,7 @@ static int ubcore_find_add_vtpn(struct ubcore_device *dev,
 
 	ht = ubcore_get_vtpn_ht(dev, new_vtpn->trans_mode);
 	if (ht == NULL || ht->head == NULL) {
-		ubcore_log_err("hash table's head equals NULL");
+		ubcore_log_err_rl("hash table's head equals NULL");
 		return -EINVAL;
 	}
 	hash = ubcore_get_vtpn_hash(ht, &new_vtpn->local_eid);
@@ -1043,7 +1043,7 @@ static struct ubcore_vtpn *ubcore_reuse_vtpn(struct ubcore_device *dev,
 	if (vtpn->state == UBCORE_VTPS_READY) {
 		atomic_inc(&vtpn->use_cnt);
 		mutex_unlock(&vtpn->state_lock);
-		ubcore_log_info("Success to reuse vtpn:%u", vtpn->vtpn);
+		ubcore_log_info_rl("Success to reuse vtpn:%u", vtpn->vtpn);
 		ubcore_vtpn_kref_put(vtpn);
 		return vtpn;
 	}
@@ -1052,7 +1052,7 @@ static struct ubcore_vtpn *ubcore_reuse_vtpn(struct ubcore_device *dev,
 		if (vtpn->state == UBCORE_VTPS_READY) {
 			atomic_inc(&vtpn->use_cnt);
 			mutex_unlock(&vtpn->state_lock);
-			ubcore_log_info("Success to reuse vtpn:%u", vtpn->vtpn);
+			ubcore_log_info_rl("Success to reuse vtpn:%u", vtpn->vtpn);
 			ubcore_vtpn_kref_put(vtpn);
 			return vtpn;
 		} else if (vtpn->state == UBCORE_VTPS_RESET) {
@@ -1078,7 +1078,7 @@ struct ubcore_vtpn *ubcore_connect_vtp(struct ubcore_device *dev,
 	int ret;
 
 	if (dev == NULL || param == NULL) {
-		ubcore_log_err("Invalid param");
+		ubcore_log_err_rl("Invalid param");
 		return ERR_PTR(-EINVAL);
 	}
 
@@ -1090,7 +1090,7 @@ struct ubcore_vtpn *ubcore_connect_vtp(struct ubcore_device *dev,
 	// 2. alloc new vtpn
 	vtpn = ubcore_alloc_vtpn(dev, param);
 	if (IS_ERR_OR_NULL(vtpn)) {
-		ubcore_log_err("failed to alloc vtpn!");
+		ubcore_log_err_rl("failed to alloc vtpn!");
 		return vtpn;
 	}
 
@@ -1119,14 +1119,14 @@ struct ubcore_vtpn *ubcore_connect_vtp(struct ubcore_device *dev,
 
 	// 5. failed roll back
 	if (ret != 0) {
-		ubcore_log_err("failed to send create vtp req, vtpn:%u",
+		ubcore_log_err_rl("failed to send create vtp req, vtpn:%u",
 			       vtpn->vtpn);
 		ubcore_hash_table_rmv_vtpn(dev, vtpn);
 		(void)ubcore_free_vtpn(vtpn);
 		return ERR_PTR(ret);
 	}
 
-	ubcore_log_info("connect vtpn:%u, trans_mode:%u", vtpn->vtpn,
+	ubcore_log_info_rl("connect vtpn:%u, trans_mode:%u", vtpn->vtpn,
 			vtpn->trans_mode);
 	return vtpn;
 }
@@ -1140,7 +1140,7 @@ static int ubcore_active_tp_vtpn(struct ubcore_device *dev,
 
 	if (dev->ops == NULL || dev->ops->active_tp == NULL ||
 	    dev->ops->deactive_tp == NULL) {
-		ubcore_log_err("Invalid parameter.\n");
+		ubcore_log_err_rl("Invalid parameter.\n");
 		return -EINVAL;
 	}
 
@@ -1150,7 +1150,7 @@ static int ubcore_active_tp_vtpn(struct ubcore_device *dev,
 	duration = (ktime_get_ns() - start) / UBCORE_NS_TO_MS;
 	UBCORE_PERF_TRACE_END(PERF_UB_ACTIVE_TP);
 	if (ret != 0) {
-		ubcore_log_err("[DRV_ERROR]Failed to active tp, ret: %d, dev_name: %s.\n",
+		ubcore_log_err_rl("[DRV_ERROR]Failed to active tp, ret: %d, dev_name: %s.\n",
 			       ret, dev->dev_name);
 		return ret;
 	}
@@ -1225,7 +1225,7 @@ struct ubcore_vtpn *
 	// 2. alloc new vtpn
 	vtpn = ubcore_create_vtpn(dev, param, active_tp_cfg, udata);
 	if (IS_ERR_OR_NULL(vtpn)) {
-		ubcore_log_err("failed to alloc vtpn.\n");
+		ubcore_log_err_rl("failed to alloc vtpn.\n");
 		return vtpn;
 	}
 
@@ -1255,13 +1255,13 @@ struct ubcore_vtpn *
 
 	// 5. failed roll back
 	if (ret != 0) {
-		ubcore_log_err("failed to active tp, vtpn:%u", vtpn->vtpn);
+		ubcore_log_err_rl("failed to active tp, vtpn:%u", vtpn->vtpn);
 		ubcore_hash_table_rmv_vtpn_ctrlplane(dev, vtpn);
 		(void)ubcore_free_vtpn_ctrlplane(vtpn);
 		return ERR_PTR(ret);
 	}
 
-	ubcore_log_info("connect vtpn:%u, trans_mode:%u, l_eid " EID_FMT
+	ubcore_log_info_rl("connect vtpn:%u, trans_mode:%u, l_eid " EID_FMT
 		", p_eid "EID_FMT", tphdl %llu, ptphdl %llu, tx_psn %u, rx_psn %u.\n",
 		vtpn->vtpn, vtpn->trans_mode, EID_ARGS(param->local_eid),
 		EID_ARGS(param->peer_eid), active_tp_cfg->tp_handle.value,
@@ -1280,7 +1280,7 @@ struct ubcore_vtpn *
 
 	vtpn = ubcore_create_vtpn(dev, param, active_tp_cfg, udata);
 	if (IS_ERR_OR_NULL(vtpn)) {
-		ubcore_log_err("failed to alloc vtpn.\n");
+		ubcore_log_err_rl("failed to alloc vtpn.\n");
 		return vtpn;
 	}
 
@@ -1312,7 +1312,7 @@ struct ubcore_vtpn *
 	// 2. alloc new vtpn
 	vtpn = ubcore_create_vtpn(dev, param, active_tp_cfg, udata);
 	if (IS_ERR_OR_NULL(vtpn)) {
-		ubcore_log_err("failed to alloc vtpn.\n");
+		ubcore_log_err_rl("failed to alloc vtpn.\n");
 		return vtpn;
 	}
 
@@ -1337,7 +1337,7 @@ struct ubcore_vtpn *
 	info_ext = ubcore_hash_table_lookup(&dev->ht[UBCORE_HT_RM_TP_ID],
 							hash, &key);
 	if (info_ext == NULL) {
-		ubcore_log_err("failed to find rm share tp_info");
+		ubcore_log_err_rl("failed to find rm share tp_info");
 		return NULL;
 	}
 	// 4. active tp
@@ -1365,13 +1365,13 @@ struct ubcore_vtpn *
 
 	// 5. failed roll back
 	if (ret != 0) {
-		ubcore_log_err("failed to active tp, vtpn:%u", vtpn->vtpn);
+		ubcore_log_err_rl("failed to active tp, vtpn:%u", vtpn->vtpn);
 		ubcore_hash_table_rmv_vtpn_ctrlplane(dev, vtpn);
 		(void)ubcore_free_vtpn_ctrlplane(vtpn);
 		return ERR_PTR(ret);
 	}
 
-	ubcore_log_info("connect vtpn:%u, trans_mode:%u, l_eid " EID_FMT
+	ubcore_log_info_rl("connect vtpn:%u, trans_mode:%u, l_eid " EID_FMT
 		", p_eid "EID_FMT", tphdl %llu, ptphdl %llu, tx_psn %u, rx_psn %u.\n",
 		vtpn->vtpn, vtpn->trans_mode, EID_ARGS(param->local_eid),
 		EID_ARGS(param->peer_eid), active_tp_cfg->tp_handle.value,
@@ -1401,7 +1401,7 @@ struct ubcore_vtpn *
 	// 2. alloc new vtpn
 	vtpn = ubcore_create_vtpn(dev, param, active_tp_cfg, udata);
 	if (IS_ERR_OR_NULL(vtpn)) {
-		ubcore_log_err("failed to alloc vtpn.\n");
+		ubcore_log_err_rl("failed to alloc vtpn.\n");
 		return vtpn;
 	}
 
@@ -1432,13 +1432,13 @@ struct ubcore_vtpn *
 
 	// 5. failed roll back
 	if (ret != 0) {
-		ubcore_log_err("failed to active tp, vtpn:%u", vtpn->vtpn);
+		ubcore_log_err_rl("failed to active tp, vtpn:%u", vtpn->vtpn);
 		ubcore_hash_table_rmv_vtpn_ctrlplane(dev, vtpn);
 		(void)ubcore_free_vtpn_ctrlplane(vtpn);
 		return ERR_PTR(ret);
 	}
 
-	ubcore_log_info("connect vtpn:%u, trans_mode:%u, l_eid " EID_FMT
+	ubcore_log_info_rl("connect vtpn:%u, trans_mode:%u, l_eid " EID_FMT
 		", p_eid "EID_FMT", tphdl %llu, ptphdl %llu, tx_psn %u, rx_psn %u.\n",
 		vtpn->vtpn, vtpn->trans_mode, EID_ARGS(param->local_eid),
 		EID_ARGS(param->peer_eid), active_tp_cfg->tp_handle.value,
@@ -1468,7 +1468,7 @@ struct ubcore_vtpn *
 	if (reuse_state == UBCORE_TPID_REUSE_RESET) {
 		ret = ubcore_modify_tpid(dev, UBCORE_TPID_STATE_RTS, &modify_tpid_cfg);
 		if (ret != 0) {
-			ubcore_log_err("Failed to modify tpid:%u to RTS, ret:%d.\n",
+			ubcore_log_err_rl("Failed to modify tpid:%u to RTS, ret:%d.\n",
 					(uint32_t)active_tp_cfg->tp_handle.bs.tpid, ret);
 			mutex_unlock(&active_tp_cfg->tpid_reuse->lock);
 			return ERR_PTR(ret);
@@ -1479,7 +1479,7 @@ struct ubcore_vtpn *
 	vtpn = ubcore_get_vtpn(dev, param, active_tp_cfg, udata);
 	if (IS_ERR_OR_NULL(vtpn)) {
 		(void)ubcore_modify_tpid(dev, UBCORE_TPID_STATE_ERR, &modify_tpid_cfg);
-		ubcore_log_err("Failed to get vtpn for tjetty.\n");
+		ubcore_log_err_rl("Failed to get vtpn for tjetty.\n");
 		return vtpn ? (void *)vtpn : ERR_PTR(-ECONNREFUSED);
 	}
 
@@ -1519,7 +1519,7 @@ ubcore_reuse_vtpn_async(struct ubcore_device *dev, struct ubcore_vtpn *vtpn,
 		}
 
 		mutex_unlock(&vtpn->state_lock);
-		ubcore_log_info("Success to reuse ready vtpn:%u", vtpn->vtpn);
+		ubcore_log_info_rl("Success to reuse ready vtpn:%u", vtpn->vtpn);
 		ubcore_vtpn_kref_put(vtpn);
 		return vtpn;
 	}
@@ -1529,13 +1529,13 @@ ubcore_reuse_vtpn_async(struct ubcore_device *dev, struct ubcore_vtpn *vtpn,
 		ubcore_add_async_wait_list(vtpn, para, NULL);
 		mutex_unlock(&vtpn->state_lock);
 
-		ubcore_log_info("Success to reuse reset vtpn:%u, use_cnt:%d",
+		ubcore_log_info_rl("Success to reuse reset vtpn:%u, use_cnt:%d",
 				vtpn->vtpn, atomic_read(&vtpn->use_cnt));
 		ubcore_vtpn_kref_put(vtpn);
 		return vtpn;
 	}
 
-	ubcore_log_err("Unknown states, vtpn:%u, state:%d", vtpn->vtpn,
+	ubcore_log_err_rl("Unknown states, vtpn:%u, state:%d", vtpn->vtpn,
 		       (int)vtpn->state);
 	mutex_unlock(&vtpn->state_lock);
 
@@ -1555,7 +1555,7 @@ struct ubcore_vtpn *ubcore_connect_vtp_async(struct ubcore_device *dev,
 	int ret;
 
 	if (dev == NULL || param == NULL || para == NULL) {
-		ubcore_log_err("Invalid param");
+		ubcore_log_err_rl("Invalid param");
 		return ERR_PTR(-EINVAL);
 	}
 
@@ -1567,7 +1567,7 @@ struct ubcore_vtpn *ubcore_connect_vtp_async(struct ubcore_device *dev,
 	// 2. alloc new vtpn
 	vtpn = ubcore_alloc_vtpn(dev, param);
 	if (IS_ERR_OR_NULL(vtpn)) {
-		ubcore_log_err("failed to alloc vtpn!");
+		ubcore_log_err_rl("failed to alloc vtpn!");
 		return vtpn;
 	}
 
@@ -1589,7 +1589,7 @@ struct ubcore_vtpn *ubcore_connect_vtp_async(struct ubcore_device *dev,
 	wait_work =
 		ubcore_queue_wait_connect_vtp_resp_task(dev, param, timeout);
 	if (wait_work == NULL) {
-		ubcore_log_err(
+		ubcore_log_err_rl(
 			"failed to queue wait connect vtp resp task, vtpn:%u",
 			vtpn->vtpn);
 		goto ERR_WQ_WORK;
@@ -1597,7 +1597,7 @@ struct ubcore_vtpn *ubcore_connect_vtp_async(struct ubcore_device *dev,
 
 	s = ubcore_create_async_connect_vtp_req(dev, param, vtpn);
 	if (s == NULL) {
-		ubcore_log_err(
+		ubcore_log_err_rl(
 			"failed to create connect vtp req and session, vtpn:%u",
 			vtpn->vtpn);
 		goto ERR_SESSION;
@@ -1609,11 +1609,11 @@ struct ubcore_vtpn *ubcore_connect_vtp_async(struct ubcore_device *dev,
 
 	ret = ubcore_send_req(dev, s->req);
 	if (ret != 0) {
-		ubcore_log_err(
+		ubcore_log_err_rl(
 			"Failed to send req, msg_id = %u, opcode = %u.\n",
 			s->req->msg_id, (uint16_t)s->req->opcode);
 		if (!ubcore_set_session_finish(s)) {
-			ubcore_log_err(
+			ubcore_log_err_rl(
 				"Failed to lock session or session state is finish, msg_id = %u, opcode = %u.\n",
 				s->req->msg_id, (uint16_t)s->req->opcode);
 			(void)kref_put(&s->kref, ubcore_free_msg_session);
@@ -1628,7 +1628,7 @@ struct ubcore_vtpn *ubcore_connect_vtp_async(struct ubcore_device *dev,
 		goto ERR_SESSION;
 	}
 
-	ubcore_log_info("connect asynchronously vtpn:%u, trans_mode:%u",
+	ubcore_log_info_rl("connect asynchronously vtpn:%u, trans_mode:%u",
 			vtpn->vtpn, vtpn->trans_mode);
 	(void)kref_put(&s->kref, ubcore_free_msg_session);
 	return vtpn;
@@ -1659,7 +1659,7 @@ int ubcore_disconnect_vtp(struct ubcore_vtpn *vtpn)
 	dev = vtpn->ub_dev;
 	mutex_lock(&vtpn->state_lock);
 	if (atomic_dec_return(&vtpn->use_cnt) > 0) {
-		ubcore_log_info("vtpn in use, vtpn id = %u, vtpn use_cnt = %d",
+		ubcore_log_info_rl("vtpn in use, vtpn id = %u, vtpn use_cnt = %d",
 				vtpn->vtpn, atomic_read(&vtpn->use_cnt));
 		mutex_unlock(&vtpn->state_lock);
 		return 0;
@@ -1681,7 +1681,7 @@ int ubcore_disconnect_vtp(struct ubcore_vtpn *vtpn)
 			ret = ubcore_send_del_vtp_req(vtpn);
 		vtpn->state = UBCORE_VTPS_WAIT_DESTROY;
 	} else {
-		ubcore_log_info("vtp in deleted state, vtpn:%u, state%u",
+		ubcore_log_info_rl("vtp in deleted state, vtpn:%u, state%u",
 				vtpn->vtpn, vtpn->state);
 	}
 	ubcore_log_info_rl("disconnect vtpn:%u, ret:%d, vtp_state:%u",
@@ -1716,7 +1716,7 @@ int ubcore_disconnect_rm_svtp(struct ubcore_tjetty *tjetty)
 	dev = vtpn->ub_dev;
 	mutex_lock(&vtpn->state_lock);
 	if (atomic_dec_return(&vtpn->use_cnt) > 0) {
-		ubcore_log_info("vtpn in use, vtpn id = %u, vtpn use_cnt = %d",
+		ubcore_log_info_rl("vtpn in use, vtpn id = %u, vtpn use_cnt = %d",
 				vtpn->vtpn, atomic_read(&vtpn->use_cnt));
 		mutex_unlock(&vtpn->state_lock);
 		/* dec refcnt of rm stp */
@@ -1740,7 +1740,7 @@ int ubcore_disconnect_rm_svtp(struct ubcore_tjetty *tjetty)
 			ret = ubcore_send_del_vtp_req(vtpn);
 		vtpn->state = UBCORE_VTPS_WAIT_DESTROY;
 	} else {
-		ubcore_log_info("vtp in deleted state, vtpn:%u, state%u",
+		ubcore_log_info_rl("vtp in deleted state, vtpn:%u, state%u",
 				vtpn->vtpn, vtpn->state);
 	}
 	ubcore_log_info_rl("disconnect vtpn:%u, ret:%d, vtp_state:%u",
@@ -1777,7 +1777,7 @@ int ubcore_disconnect_vtp_async(struct ubcore_vtpn *vtpn, int timeout,
 	dev = vtpn->ub_dev;
 	mutex_lock(&vtpn->state_lock);
 	if (atomic_dec_return(&vtpn->use_cnt) > 0) {
-		ubcore_log_info("vtpn in use, vtpn id = %u, vtpn use_cnt = %d",
+		ubcore_log_info_rl("vtpn in use, vtpn id = %u, vtpn use_cnt = %d",
 				vtpn->vtpn, atomic_read(&vtpn->use_cnt));
 
 		if (para->unimport_cb != NULL) {
@@ -1806,7 +1806,7 @@ int ubcore_disconnect_vtp_async(struct ubcore_vtpn *vtpn, int timeout,
 		wait_work = ubcore_queue_wait_disconnect_vtp_resp_task(
 			dev, vtpn, timeout);
 		if (wait_work == NULL) {
-			ubcore_log_err(
+			ubcore_log_err_rl(
 				"failed to queue wait disconnect vtp resp task, vtpn:%u",
 				vtpn->vtpn);
 			goto ERR_WQ_WORK;
@@ -1814,7 +1814,7 @@ int ubcore_disconnect_vtp_async(struct ubcore_vtpn *vtpn, int timeout,
 
 		s = ubcore_create_async_disconnect_vtp_req(vtpn);
 		if (s == NULL) {
-			ubcore_log_err(
+			ubcore_log_err_rl(
 				"failed to create disconnect vtp req and session, vtpn:%u",
 				vtpn->vtpn);
 			goto ERR_SESSION;
@@ -1826,11 +1826,11 @@ int ubcore_disconnect_vtp_async(struct ubcore_vtpn *vtpn, int timeout,
 
 		ret = ubcore_send_req(dev, s->req);
 		if (ret != 0) {
-			ubcore_log_err(
+			ubcore_log_err_rl(
 				"Failed to send req, msg_id = %u, opcode = %u.\n",
 				s->req->msg_id, (uint16_t)s->req->opcode);
 			if (!ubcore_set_session_finish(s)) {
-				ubcore_log_err(
+				ubcore_log_err_rl(
 					"Failed to trylock_and_modify_state, msg_id = %u, opcode = %u.\n",
 					s->req->msg_id,
 					(uint16_t)s->req->opcode);
@@ -1849,7 +1849,7 @@ int ubcore_disconnect_vtp_async(struct ubcore_vtpn *vtpn, int timeout,
 
 		(void)kref_put(&s->kref, ubcore_free_msg_session);
 	} else {
-		ubcore_log_info("vtp in deleted state, vtpn:%u, state%u",
+		ubcore_log_info_rl("vtp in deleted state, vtpn:%u, state%u",
 				vtpn->vtpn, vtpn->state);
 		mutex_unlock(&vtpn->state_lock);
 	}
@@ -1878,7 +1878,7 @@ int ubcore_process_vtp_status_nofity(struct ubcore_device *dev,
 	if (msg->status != UBCORE_VTPS_DELETED)
 		return 0;
 
-	ubcore_log_info("notify vtpn:%u, trans_mode:%u, seid :" EID_FMT
+	ubcore_log_info_rl("notify vtpn:%u, trans_mode:%u, seid :" EID_FMT
 			", deid:" EID_FMT " ",
 			msg->vtpn, msg->trans_mode, EID_ARGS(msg->local_eid),
 			EID_ARGS(msg->peer_eid));
@@ -1896,7 +1896,7 @@ int ubcore_process_vtp_status_nofity(struct ubcore_device *dev,
 
 	mutex_lock(&vtpn->state_lock);
 	if (vtpn->vtpn != msg->vtpn) {
-		ubcore_log_warn("ubcore vtpn:%u, msg vtpn%u not equal",
+		ubcore_log_warn_rl("ubcore vtpn:%u, msg vtpn%u not equal",
 				vtpn->vtpn, msg->vtpn);
 		mutex_unlock(&vtpn->state_lock);
 		ubcore_vtpn_kref_put(vtpn);
@@ -1909,7 +1909,7 @@ int ubcore_process_vtp_status_nofity(struct ubcore_device *dev,
 
 	ubcore_hash_table_rmv_vtpn(dev, vtpn);
 
-	ubcore_log_info("vtpn:%u, trans to delete state", vtpn->vtpn);
+	ubcore_log_info_rl("vtpn:%u, trans to delete state", vtpn->vtpn);
 	ubcore_vtpn_kref_put(vtpn);
 	return 0;
 }
@@ -1935,7 +1935,7 @@ static int ubcore_find_add_vtp(struct ubcore_device *dev,
 		hash = ubcore_get_vtp_hash(&vtp->cfg.local_eid);
 		break;
 	default:
-		ubcore_log_err("unknown mode");
+		ubcore_log_err_rl("unknown mode");
 		return -EINVAL;
 	}
 	spin_lock(&ht->lock);
@@ -1947,7 +1947,7 @@ static int ubcore_find_add_vtp(struct ubcore_device *dev,
 	if (ubcore_hash_table_lookup_nolock(
 		    ht, hash, ubcore_ht_key(ht, &vtp->hnode)) != NULL) {
 		spin_unlock(&ht->lock);
-		ubcore_log_warn("find vtp vtpn:%u hash :%u", vtp->cfg.vtpn,
+		ubcore_log_warn_rl("find vtp vtpn:%u hash :%u", vtp->cfg.vtpn,
 				hash);
 		return -1;
 	}
@@ -1981,7 +1981,7 @@ struct ubcore_vtp *ubcore_create_and_map_vtp(struct ubcore_device *dev,
 
 	vtp = dev->ops->create_vtp(dev, cfg, NULL);
 	if (IS_ERR_OR_NULL(vtp)) {
-		ubcore_log_err("Failed to create vtp");
+		ubcore_log_err_rl("Failed to create vtp");
 		if (vtp == NULL)
 			return ERR_PTR(-ENOEXEC);
 		return vtp;
@@ -1994,7 +1994,7 @@ struct ubcore_vtp *ubcore_create_and_map_vtp(struct ubcore_device *dev,
 	if (ret != 0) {
 		ubcore_vtp_kref_put(vtp);
 		vtp = NULL;
-		ubcore_log_err("Failed to add vtp to the vtp table");
+		ubcore_log_err_rl("Failed to add vtp to the vtp table");
 		return ERR_PTR(-ENOEXEC);
 	}
 
@@ -2023,7 +2023,7 @@ static void ubcore_remove_vtp(struct ubcore_device *dev,
 		hash = ubcore_get_vtp_hash(&vtp->cfg.local_eid);
 		break;
 	default:
-		ubcore_log_err("unknown mode");
+		ubcore_log_err_rl("unknown mode");
 		return;
 	}
 	spin_lock(&ht->lock);
@@ -2031,7 +2031,7 @@ static void ubcore_remove_vtp(struct ubcore_device *dev,
 		ht, hash, ubcore_ht_key(ht, &vtp->hnode));
 	if (find_vtp == NULL) {
 		spin_unlock(&ht->lock);
-		ubcore_log_warn("vtp:%d no find", vtp->cfg.vtpn);
+		ubcore_log_warn_rl("vtp:%d no find", vtp->cfg.vtpn);
 		return;
 	}
 	ubcore_hash_table_remove_nolock(ht, &find_vtp->hnode);
@@ -2099,7 +2099,7 @@ int ubcore_check_and_unmap_vtp(struct ubcore_vtp *vtp, uint32_t role)
 					  new_vtp);
 		ubcore_vtp_kref_put(new_vtp);
 		if (ret != 0) {
-			ubcore_log_err(
+			ubcore_log_err_rl(
 				"Failed to add new vtp to the vtp table");
 			return -1;
 		}
@@ -2134,7 +2134,7 @@ struct ubcore_vtp *ubcore_find_vtp(struct ubcore_device *dev,
 			ubcore_get_vtp_hash(local_eid), local_eid);
 		break;
 	default:
-		ubcore_log_err("unknown mode %u", mode);
+		ubcore_log_err_rl("unknown mode %u", mode);
 		vtp_entry = NULL;
 	}
 	return vtp_entry;
@@ -2164,7 +2164,7 @@ struct ubcore_vtp *ubcore_find_get_vtp(struct ubcore_device *dev,
 			ubcore_get_vtp_hash(local_eid), local_eid);
 		break;
 	default:
-		ubcore_log_err("unknown mode");
+		ubcore_log_err_rl("unknown mode");
 		vtp_entry = NULL;
 	}
 	return vtp_entry;
@@ -2176,7 +2176,7 @@ void ubcore_set_vtp_param(struct ubcore_device *dev, struct ubcore_jetty *jetty,
 {
 	if (cfg->eid_index >= dev->eid_table.eid_cnt ||
 	    IS_ERR_OR_NULL(dev->eid_table.eid_entries)) {
-		ubcore_log_err("invalid param, eid_index[%u] >= eid_cnt[%u]",
+		ubcore_log_err_rl("invalid param, eid_index[%u] >= eid_cnt[%u]",
 			       cfg->eid_index, dev->eid_table.eid_cnt);
 		return;
 	}
@@ -2237,7 +2237,7 @@ static void ubcore_delay_destroy_vtp(struct work_struct *work)
 
 	// To handle dev unregistering
 	if (!ubcore_check_dev_is_exist(vtp_work->dev->dev_name)) {
-		ubcore_log_warn("dev %s not exist\n", vtp_work->dev->dev_name);
+		ubcore_log_warn_rl("dev %s not exist\n", vtp_work->dev->dev_name);
 		(void)ubcore_free_vtpn(vtp_work->vtpn);
 		goto free_work;
 	}
@@ -2245,7 +2245,7 @@ static void ubcore_delay_destroy_vtp(struct work_struct *work)
 	ret = ubcore_send_del_vtp_req(vtp_work->vtpn);
 
 	vtp_work->retry_times++;
-	ubcore_log_info("Retry to destroy vtpn:%u, retry_time:%u, ret:%d",
+	ubcore_log_info_rl("Retry to destroy vtpn:%u, retry_time:%u, ret:%d",
 			vtp_work->vtpn->vtpn, vtp_work->retry_times, ret);
 
 	if (ret == 0 || ret == -ENOENT ||
@@ -2287,7 +2287,7 @@ int ubcore_queue_destroy_vtp_task(struct ubcore_device *dev,
 
 	timeout = (1 << retry_times) * DESTROY_VTP_INI_INTERVAL;
 
-	ubcore_log_info(
+	ubcore_log_info_rl(
 		"queue delay work to destroy vtpn:%u, dev:%s, retry_time:%u",
 		vtp_work->vtpn->vtpn, dev->dev_name, retry_times);
 
@@ -2295,7 +2295,7 @@ int ubcore_queue_destroy_vtp_task(struct ubcore_device *dev,
 					&vtp_work->delay_work,
 					msecs_to_jiffies(timeout));
 	if (ret != 0) {
-		ubcore_log_warn("Fail to queue destroy vtp work");
+		ubcore_log_warn_rl("Fail to queue destroy vtp work");
 		ubcore_put_device(vtp_work->dev);
 		kfree(vtp_work);
 		return ret;

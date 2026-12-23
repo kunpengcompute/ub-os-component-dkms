@@ -154,7 +154,7 @@ ping_tjetty_find_or_create(struct ubmgr_ping_ctx *ctx,
 	spin_unlock_irqrestore(&ctx->tjetty_lock, flag);
 
 	if (!IS_ERR_OR_NULL(entry)) {
-		ubcore_log_info("Tjetty already imported. eid " EID_FMT "\n",
+		ubcore_log_info_rl("Tjetty already imported. eid " EID_FMT "\n",
 				EID_ARGS(*dst_eid));
 		return entry;
 	}
@@ -163,7 +163,7 @@ ping_tjetty_find_or_create(struct ubmgr_ping_ctx *ctx,
 					ctx->jetty->jetty_cfg.eid_index,
 					remote_id);
 	if (IS_ERR_OR_NULL(entry)) {
-		ubcore_log_err("Failed to import tjetty. eid " EID_FMT "\n",
+		ubcore_log_err_rl("Failed to import tjetty. eid " EID_FMT "\n",
 			       EID_ARGS(*dst_eid));
 		return ERR_CAST(entry);
 	}
@@ -173,7 +173,7 @@ ping_tjetty_find_or_create(struct ubmgr_ping_ctx *ctx,
 	spin_unlock_irqrestore(&ctx->tjetty_lock, flag);
 
 	if (entry_added != entry) {
-		ubcore_log_info("Tjetty already imported. deid:" EID_FMT ".\n",
+		ubcore_log_info_rl("Tjetty already imported. deid:" EID_FMT ".\n",
 				EID_ARGS(*dst_eid));
 		__ping_tjetty_free_entry(&entry->kref);
 		kfree(entry);
@@ -267,7 +267,7 @@ static void ping_refill_recv_wr(struct ubmgr_ping_ctx *ctx, uint64_t addr)
 
 	ret = ubcore_post_jetty_recv_wr(ctx->jetty, &wr, &bad_wr);
 	if (ret != 0)
-		ubcore_log_err("Fail to refill recv wr, ret:%d\n", ret);
+		ubcore_log_err_rl("Fail to refill recv wr, ret:%d\n", ret);
 }
 
 static void ping_wq_on_recved(struct ubmgr_ping_ctx *ctx, struct ubcore_cr *cr)
@@ -275,7 +275,7 @@ static void ping_wq_on_recved(struct ubmgr_ping_ctx *ctx, struct ubcore_cr *cr)
 	int ret;
 
 	if (cr->status != UBCORE_CR_SUCCESS) {
-		ubcore_log_err("Rx status error. status %d, comp_len %u.\n",
+		ubcore_log_err_rl("Rx status error. status %d, comp_len %u.\n",
 			       cr->status, cr->completion_len);
 		goto refill;
 	}
@@ -285,7 +285,7 @@ static void ping_wq_on_recved(struct ubmgr_ping_ctx *ctx, struct ubcore_cr *cr)
 	entry = ping_tjetty_find_or_create(ctx, &cr->remote_id.eid,
 					   cr->remote_id.id);
 	if (IS_ERR_OR_NULL(entry)) {
-		ubcore_log_err("Failed to get tjetty for remote_id\n");
+		ubcore_log_err_rl("Failed to get tjetty for remote_id\n");
 		goto refill;
 	}
 
@@ -326,7 +326,7 @@ static void ping_wq_on_recved(struct ubmgr_ping_ctx *ctx, struct ubcore_cr *cr)
 	if (ret != 0) {
 		ping_tjetty_put(ctx, entry);
 		kfree(resp_ctx);
-		ubcore_log_err("Fail to post send wr, ret:%d\n", ret);
+		ubcore_log_err_rl("Fail to post send wr, ret:%d\n", ret);
 		goto refill;
 	}
 	return;
@@ -338,11 +338,11 @@ refill:
 static void ping_wq_on_sended(struct ubmgr_ping_ctx *ctx, struct ubcore_cr *cr)
 {
 	if (cr->status != UBCORE_CR_SUCCESS)
-		ubcore_log_err("Tx status error. status %d, comp_len %u.\n",
+		ubcore_log_err_rl("Tx status error. status %d, comp_len %u.\n",
 			       cr->status, cr->completion_len);
 
 	if (cr->status == UBCORE_CR_WR_FLUSH_ERR_DONE || cr->user_ctx == 0) {
-		ubcore_log_err("Send WR flushed or cr user_ctx is NULL.\n");
+		ubcore_log_err_rl("Send WR flushed or cr user_ctx is NULL.\n");
 		return;
 	}
 
@@ -374,7 +374,7 @@ static void ping_recv_work_handler(struct work_struct *w)
 	do {
 		cr_cnt = ubcore_poll_jfc(jfc, 1, &cr);
 		if (cr_cnt < 0) {
-			ubcore_log_err(
+			ubcore_log_err_rl(
 				"Failed to poll jfc, jfc_id: %u, ret: %d.\n",
 				jfc->id, cr_cnt);
 			break;
@@ -386,7 +386,7 @@ static void ping_recv_work_handler(struct work_struct *w)
 
 	ret = ubcore_rearm_jfc(jfc, false);
 	if (ret != 0)
-		ubcore_log_err("Failed to rearm jfc, jfc_id: %u, ret: %d.\n",
+		ubcore_log_err_rl("Failed to rearm jfc, jfc_id: %u, ret: %d.\n",
 			       jfc->id, ret);
 
 	kfree(work);
@@ -406,7 +406,7 @@ static void ping_send_work_handler(struct work_struct *w)
 	do {
 		cr_cnt = ubcore_poll_jfc(jfc, 1, &cr);
 		if (cr_cnt < 0) {
-			ubcore_log_err(
+			ubcore_log_err_rl(
 				"Failed to poll jfc, jfc_id: %u, ret: %d.\n",
 				jfc->id, cr_cnt);
 			break;
@@ -418,7 +418,7 @@ static void ping_send_work_handler(struct work_struct *w)
 
 	ret = ubcore_rearm_jfc(jfc, false);
 	if (ret != 0)
-		ubcore_log_err("Failed to rearm jfc, jfc_id: %u, ret: %d.\n",
+		ubcore_log_err_rl("Failed to rearm jfc, jfc_id: %u, ret: %d.\n",
 			       jfc->id, ret);
 
 	kfree(work);
@@ -469,7 +469,7 @@ static void ping_recv_jfc_comp(struct ubcore_jfc *jfc)
 
 	ret = ping_wq_queue_work(jfc, ping_recv_work_handler);
 	if (ret != 0)
-		ubcore_log_err("Failed to queue work for recv, ret:%d.\n", ret);
+		ubcore_log_err_rl("Failed to queue work for recv, ret:%d.\n", ret);
 }
 
 static void ping_send_jfc_comp(struct ubcore_jfc *jfc)
@@ -478,7 +478,7 @@ static void ping_send_jfc_comp(struct ubcore_jfc *jfc)
 
 	ret = ping_wq_queue_work(jfc, ping_send_work_handler);
 	if (ret != 0)
-		ubcore_log_err("Failed to queue work for send, ret:%d.\n", ret);
+		ubcore_log_err_rl("Failed to queue work for send, ret:%d.\n", ret);
 }
 
 static int ping_ctx_prefill_recv_wr(struct ubmgr_ping_ctx *ctx)
@@ -501,7 +501,7 @@ static int ping_ctx_prefill_recv_wr(struct ubmgr_ping_ctx *ctx)
 
 		ret = ubcore_post_jetty_recv_wr(ctx->jetty, &wr, &bad_wr);
 		if (ret != 0) {
-			ubcore_log_err("Fail to post recv wr, idx:%d, ret:%d\n",
+			ubcore_log_err_rl("Fail to post recv wr, idx:%d, ret:%d\n",
 				       i, ret);
 			return ret;
 		}
@@ -523,7 +523,7 @@ static int ping_ctx_init_jetty(struct ubcore_device *dev,
 	};
 	ctx->seg = ubcore_register_seg(dev, &seg_cfg, NULL);
 	if (IS_ERR_OR_NULL(ctx->seg)) {
-		ubcore_log_err("Fail to register ping seg, dev:%s\n",
+		ubcore_log_err_rl("Fail to register ping seg, dev:%s\n",
 			       dev->dev_name);
 		return -EINVAL;
 	}
@@ -534,7 +534,7 @@ static int ping_ctx_init_jetty(struct ubcore_device *dev,
 	ctx->send_jfc = ubcore_create_jfc(dev, &send_jfc_cfg,
 					  ping_send_jfc_comp, NULL, NULL);
 	if (IS_ERR_OR_NULL(ctx->send_jfc)) {
-		ubcore_log_err("Fail to create ping send jfc, dev:%s\n",
+		ubcore_log_err_rl("Fail to create ping send jfc, dev:%s\n",
 			       dev->dev_name);
 		ret = -EINVAL;
 		goto unregister_seg;
@@ -542,7 +542,7 @@ static int ping_ctx_init_jetty(struct ubcore_device *dev,
 
 	ret = ubcore_rearm_jfc(ctx->send_jfc, false);
 	if (ret != 0)
-		ubcore_log_err(
+		ubcore_log_err_rl(
 			"Failed to rearm send jfc, jfc_id: %u, ret: %d.\n",
 			ctx->send_jfc->id, ret);
 
@@ -552,7 +552,7 @@ static int ping_ctx_init_jetty(struct ubcore_device *dev,
 	ctx->recv_jfc = ubcore_create_jfc(dev, &recv_jfc_cfg,
 					  ping_recv_jfc_comp, NULL, NULL);
 	if (IS_ERR_OR_NULL(ctx->recv_jfc)) {
-		ubcore_log_err("Fail to create ping recv jfc, dev:%s\n",
+		ubcore_log_err_rl("Fail to create ping recv jfc, dev:%s\n",
 			       dev->dev_name);
 		ret = -EINVAL;
 		goto delete_send_jfc;
@@ -560,7 +560,7 @@ static int ping_ctx_init_jetty(struct ubcore_device *dev,
 
 	ret = ubcore_rearm_jfc(ctx->recv_jfc, false);
 	if (ret != 0)
-		ubcore_log_err(
+		ubcore_log_err_rl(
 			"Failed to rearm recv jfc, jfc_id: %u, ret: %d.\n",
 			ctx->recv_jfc->id, ret);
 
@@ -573,7 +573,7 @@ static int ping_ctx_init_jetty(struct ubcore_device *dev,
 	};
 	ctx->jfr = ubcore_create_jfr(dev, &jfr_cfg, NULL, NULL);
 	if (IS_ERR_OR_NULL(ctx->jfr)) {
-		ubcore_log_err("Fail to create ping jfr, dev:%s\n",
+		ubcore_log_err_rl("Fail to create ping jfr, dev:%s\n",
 			       dev->dev_name);
 		ret = -EINVAL;
 		goto delete_recv_jfc;
@@ -595,7 +595,7 @@ static int ping_ctx_init_jetty(struct ubcore_device *dev,
 
 	ctx->jetty = ubcore_create_jetty(dev, &jetty_cfg, NULL, NULL);
 	if (IS_ERR_OR_NULL(ctx->jetty)) {
-		ubcore_log_err("Fail to create ping wk jetty, dev:%s\n",
+		ubcore_log_err_rl("Fail to create ping wk jetty, dev:%s\n",
 			       dev->dev_name);
 		ret = -EINVAL;
 		goto delete_jfr;
@@ -755,7 +755,7 @@ static void ping_try_init_ctx(const union ubcore_eid *main_ue_eid,
 
 	ping_ctx = ubcore_get_client_ctx_data(dev, &g_ping_client);
 	if (IS_ERR_OR_NULL(ping_ctx)) {
-		ubcore_log_err("Failed to get ping client ctx, dev:%s\n",
+		ubcore_log_err_rl("Failed to get ping client ctx, dev:%s\n",
 			       dev->dev_name);
 		return;
 	}
@@ -768,7 +768,7 @@ static void ping_try_init_ctx(const union ubcore_eid *main_ue_eid,
 	struct ubcore_eid_info eid_info = { 0 };
 
 	if (ping_find_eid_by_main_ue_eid(main_ue_eid, dev, &eid_info) != 0) {
-		ubcore_log_info(
+		ubcore_log_info_rl(
 			"Primary eid not found, init deferred, dev:%s\n",
 			dev->dev_name);
 		mutex_unlock(&ping_ctx->init_mutex);
@@ -777,7 +777,7 @@ static void ping_try_init_ctx(const union ubcore_eid *main_ue_eid,
 
 	ret = ping_ctx_init_jetty(dev, ping_ctx, eid_info.eid_index);
 	if (ret != 0) {
-		ubcore_log_err("Failed to init ping ctx, dev:%s, ret=%d\n",
+		ubcore_log_err_rl("Failed to init ping ctx, dev:%s, ret=%d\n",
 			       dev->dev_name, ret);
 	}
 	mutex_unlock(&ping_ctx->init_mutex);
@@ -789,7 +789,7 @@ static void ping_try_uninit_ctx(struct ubcore_device *dev)
 
 	ping_ctx = ubcore_get_client_ctx_data(dev, &g_ping_client);
 	if (IS_ERR_OR_NULL(ping_ctx)) {
-		ubcore_log_err("Failed to get ping client ctx, dev:%s\n",
+		ubcore_log_err_rl("Failed to get ping client ctx, dev:%s\n",
 			       dev->dev_name);
 		return;
 	}
@@ -839,7 +839,7 @@ int ubmgr_ping_init(void)
 
 	ret = ubcore_register_main_ue_eid_event_cb(ping_on_main_ue_eid_event);
 	if (ret != 0) {
-		ubcore_log_err(
+		ubcore_log_err_rl(
 			"Failed to register main ue eid event cb, ret=%d\n",
 			ret);
 		return ret;
@@ -847,7 +847,7 @@ int ubmgr_ping_init(void)
 
 	ret = ubcore_register_client(&g_ping_client);
 	if (ret != 0) {
-		ubcore_log_err("Failed to register ping client, ret=%d\n", ret);
+		ubcore_log_err_rl("Failed to register ping client, ret=%d\n", ret);
 		(void)ubcore_unregister_main_ue_eid_event_cb(
 			ping_on_main_ue_eid_event);
 		return ret;

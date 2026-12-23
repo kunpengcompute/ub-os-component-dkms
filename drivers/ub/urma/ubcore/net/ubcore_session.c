@@ -44,7 +44,7 @@ static inline void ubcore_session_add_to_list(struct ubcore_session *session)
 	spin_lock_irqsave(&session_ctx.lock, flags);
 	list_add_tail(&session->list_entry, &session_ctx.list);
 	spin_unlock_irqrestore(&session_ctx.lock, flags);
-	ubcore_log_info("Session %u add to list", session->session_id);
+	ubcore_log_info_rl("Session %u add to list", session->session_id);
 }
 
 static inline void
@@ -56,7 +56,7 @@ ubcore_session_remove_from_list(struct ubcore_session *session)
 	list_del(&session->list_entry);
 	spin_unlock_irqrestore(&session_ctx.lock, flags);
 	ubcore_session_ref_release(session);
-	ubcore_log_info("Session %u remove from list", session->session_id);
+	ubcore_log_info_rl("Session %u remove from list", session->session_id);
 }
 
 static void ubcore_session_timeout(struct work_struct *work);
@@ -125,7 +125,7 @@ static void ubcore_session_timeout(struct work_struct *work)
 	if (atomic_cmpxchg(&session->cb_called, 0, 1) == 1)
 		return;
 
-	ubcore_log_err("Session %u timeout\n", session->session_id);
+	ubcore_log_err_rl("Session %u timeout\n", session->session_id);
 
 	if (session->complete_cb)
 		session->complete_cb(session->dev, session->session_data);
@@ -138,7 +138,7 @@ void ubcore_session_complete(struct ubcore_session *session)
 	if (atomic_cmpxchg(&session->cb_called, 0, 1) == 1)
 		return;
 
-	ubcore_log_info("Session %u complete\n", session->session_id);
+	ubcore_log_info_rl("Session %u complete\n", session->session_id);
 	cancel_delayed_work_sync(&session->delayed_work);
 
 	if (session->complete_cb)
@@ -208,7 +208,7 @@ int ubcore_session_init(void)
 	session_ctx.wq = alloc_workqueue("%s",
 		WQ_UNBOUND | WQ_HIGHPRI | WQ_MEM_RECLAIM, 1, "ubcore-session");
 	if (!session_ctx.wq) {
-		ubcore_log_err("Fail to alloc session workqueue.");
+		ubcore_log_err_rl("Fail to alloc session workqueue.");
 		return -EINVAL;
 	}
 	return 0;
