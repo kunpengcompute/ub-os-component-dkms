@@ -1,2 +1,5 @@
 0001-build-automatic-generate-ub_os_component_config.h.patch
 0002-urma-rate-limit-logs-and-optimize-log-macros.patch
+0003-ub-udma-resolve-destroy-jetty-soft-lock-problem.patch
+0004-ub-udma-delete-redundant-logs.patch
+0005-ub-udma-add-log-limit.patch
