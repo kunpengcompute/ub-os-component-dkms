@@ -78,7 +78,7 @@ static int udma_get_user_jetty_cmd(struct udma_dev *dev, struct udma_jetty *jett
 	byte = copy_from_user(ucmd, (void *)(uintptr_t)udata->udrv_data->in_addr,
 			      sizeof(*ucmd));
 	if (byte) {
-		dev_err(dev->dev,
+		udma_err_rl(dev->dev,
 			"failed to copy jetty udata, byte = %lu.\n", byte);
 		return -EFAULT;
 	}
@@ -123,7 +123,7 @@ static int udma_get_jetty_buf(struct udma_dev *dev, struct udma_jetty *jetty,
 	ret = udata ? udma_alloc_u_sq_buf(dev, &jetty->sq, ucmd) :
 		udma_alloc_k_sq_buf(dev, &jetty->sq, &jfs_cfg);
 	if (ret) {
-		dev_err(dev->dev, "failed to get SQ buffer, ret = %d.\n", ret);
+		udma_err_rl(dev->dev, "failed to get SQ buffer, ret = %d.\n", ret);
 		return ret;
 	}
 	jetty->sq.trans_mode = jfs_cfg.trans_mode;
@@ -197,7 +197,7 @@ static int udma_specify_rsvd_jetty_id(struct udma_dev *udma_dev, uint32_t cfg_id
 
 	id = ida_alloc_range(&ida_table->ida, cfg_id, cfg_id, GFP_KERNEL);
 	if (id < 0) {
-		dev_err(udma_dev->dev, "user specified id %u has been used, ret=%d.\n", cfg_id, id);
+		udma_err_rl(udma_dev->dev, "user specified id %u has been used, ret=%d.\n", cfg_id, id);
 		return id;
 	}
 
@@ -351,6 +351,7 @@ static int udma_verify_jetty_type_urma_ex(struct udma_dev *udma_dev, uint32_t cf
 		CFGID_CHECK(cfg_id, udma_dev->caps.ccu_jetty) ||
 		CFGID_CHECK(cfg_id, udma_dev->caps.stars_jetty) ||
 		CFGID_CHECK(cfg_id, udma_dev->caps.user_ctrl_normal_jetty) ||
+		CFGID_CHECK(cfg_id, udma_dev->caps.ucp_caps.ucp_jetty) ||
 		CFGID_CHECK(cfg_id, udma_dev->caps.jetty))) {
 		dev_err(udma_dev->dev, "user id %u error, jetty id from %u to %u is not belong to udma.\n",
 			cfg_id, udma_dev->caps.user_ctrl_normal_jetty.start_idx +
@@ -382,7 +383,7 @@ static int udma_verify_jetty_type(struct udma_dev *udma_dev, enum udma_jetty_typ
 		return udma_cfg_id_check[jetty_type](udma_dev, cfg_id);
 	}
 
-	dev_err(udma_dev->dev, "invalid jetty type 0x%x.\n", jetty_type);
+	udma_err_rl(udma_dev->dev, "invalid jetty type 0x%x.\n", jetty_type);
 	return -EINVAL;
 }
 
@@ -412,7 +413,7 @@ static int udma_alloc_jetty_id_own(struct udma_dev *udma_dev, uint32_t *id,
 	}
 
 	if (ret)
-		dev_err(udma_dev->dev,
+		udma_err_rl(udma_dev->dev,
 			"udma alloc jetty id own failed, type = %d, ret = %d.\n",
 			jetty_type, ret);
 
@@ -436,7 +437,7 @@ int alloc_jetty_id(struct udma_dev *udma_dev, struct udma_jetty_queue *sq,
 	} else if (jetty_grp) {
 		ret = add_jetty_to_grp(udma_dev, jetty_grp, sq, cfg_id);
 		if (ret) {
-			dev_err(udma_dev->dev,
+			udma_err_rl(udma_dev->dev,
 				"add jetty to grp failed, ret = %d.\n", ret);
 			return ret;
 		}
@@ -485,7 +486,7 @@ static void udma_dfx_store_jetty_id(struct udma_dev *udma_dev,
 			      jetty, GFP_ATOMIC));
 	if (ret) {
 		write_unlock(&udma_dev->dfx_info->jetty.rwlock);
-		dev_err(udma_dev->dev, "store jetty_id(%u) to jetty_table failed in dfx.\n",
+		udma_err_rl(udma_dev->dev, "store jetty_id(%u) to jetty_table failed in dfx.\n",
 			udma_jetty->sq.id);
 		kfree(jetty);
 		return;
@@ -561,7 +562,7 @@ static int udma_jetty_copy_resp(struct udma_dev *dev, struct udma_jetty *jetty,
 
 	byte = copy_to_user((void *)(uintptr_t)udata->udrv_data->out_addr, &resp, sizeof(resp));
 	if (byte) {
-		dev_err(dev->dev, "failed to copy to user, ret=%lu.\n", byte);
+		udma_err_rl(dev->dev, "failed to copy to user, ret=%lu.\n", byte);
 		return -EFAULT;
 	}
 
@@ -606,7 +607,7 @@ udma_alloc_jetty_sq(struct udma_dev *udma_dev, struct udma_jetty *jetty,
 
 	ret = udma_get_user_jetty_cmd(udma_dev, jetty, udata, &ucmd);
 	if (ret) {
-		dev_err(udma_dev->dev,
+		udma_err_rl(udma_dev->dev,
 			"udma get user jetty ucmd failed, ret = %d.\n", ret);
 		return ret;
 	}
@@ -615,7 +616,7 @@ udma_alloc_jetty_sq(struct udma_dev *udma_dev, struct udma_jetty *jetty,
 
 	ret = alloc_jetty_id(udma_dev, &jetty->sq, cfg->id, cfg->jetty_grp);
 	if (ret) {
-		dev_err(udma_dev->dev, "alloc jetty id failed, ret = %d.\n", ret);
+		udma_err_rl(udma_dev->dev, "alloc jetty id failed, ret = %d.\n", ret);
 		return ret;
 	}
 	jetty->ubcore_jetty.jetty_id.id = jetty->sq.id;
@@ -686,7 +687,7 @@ static int udma_create_hw_jetty_ctx(struct udma_dev *dev, struct udma_jetty *udm
 	attr.op = UDMA_CMD_CREATE_JFS_CONTEXT;
 	ret = post_mailbox_update_ctx(dev, &ctx, sizeof(ctx), &attr);
 	if (ret)
-		dev_err(dev->dev,
+		udma_err_rl(dev->dev,
 			"post mailbox create jetty ctx failed, ret = %d.\n", ret);
 
 	return ret;
@@ -700,7 +701,7 @@ int udma_add_xa_and_create_hw_ctx(struct udma_dev *udma_dev, struct udma_jetty *
 	ret = xa_err(xa_store(&udma_dev->jetty_table.xa, udma_jetty->sq.id,
 			      &udma_jetty->sq, GFP_KERNEL));
 	if (ret) {
-		dev_err(udma_dev->dev,
+		udma_err_rl(udma_dev->dev,
 			"store jetty sq: %u to sq table failed, ret = %d.\n",
 			udma_jetty->sq.id, ret);
 		return ret;
@@ -708,7 +709,7 @@ int udma_add_xa_and_create_hw_ctx(struct udma_dev *udma_dev, struct udma_jetty *
 
 	ret = udma_create_hw_jetty_ctx(udma_dev, udma_jetty, cfg);
 	if (ret) {
-		dev_err(udma_dev->dev,
+		udma_err_rl(udma_dev->dev,
 			"post mailbox create jetty ctx failed, ret = %d.\n", ret);
 		goto err_create_hw_jetty;
 	}
@@ -735,7 +736,7 @@ static int udma_active_jetty_detail(struct udma_dev *udma_dev, struct udma_jetty
 
 	ret = udma_alloc_jetty_sq(udma_dev, udma_jetty, cfg, udata);
 	if (ret) {
-		dev_err(udma_dev->dev, "udma alloc jetty id buffer failed, ret = %d.\n", ret);
+		udma_err_rl(udma_dev->dev, "udma alloc jetty id buffer failed, ret = %d.\n", ret);
 		return ret;
 	}
 
@@ -765,7 +766,7 @@ struct ubcore_jetty *udma_create_jetty(struct ubcore_device *ub_dev, struct ubco
 
 	ret = udma_active_jetty_detail(udma_dev, udma_jetty, cfg, udata);
 	if (ret) {
-		dev_err(udma_dev->dev, "active jetty detail failed, ret = %d.\n", ret);
+		udma_err_rl(udma_dev->dev, "active jetty detail failed, ret = %d.\n", ret);
 		udma_jetty_unbind_jfc(udma_dev, cfg->send_jfc->id);
 		kfree(udma_jetty);
 		return ERR_PTR(ret);
@@ -785,7 +786,7 @@ int udma_destroy_hw_jetty_ctx(struct udma_dev *dev, uint32_t jetty_id)
 	attr.op = UDMA_CMD_DESTROY_JFS_CONTEXT;
 	ret = post_mailbox_update_ctx(dev, NULL, 0, &attr);
 	if (ret)
-		dev_err(dev->dev,
+		udma_err_rl(dev->dev,
 			"post mailbox destroy jetty ctx failed, ret = %d.\n", ret);
 
 	return ret;
@@ -801,7 +802,7 @@ int udma_set_jetty_state(struct udma_dev *dev, uint32_t jetty_id,
 
 	mailbox = udma_alloc_cmd_mailbox(dev);
 	if (!mailbox) {
-		dev_err(dev->dev, "failed to alloc mailbox for jetty context.\n");
+		udma_err_rl(dev->dev, "failed to alloc mailbox for jetty context.\n");
 		return -EINVAL;
 	}
 
@@ -817,7 +818,7 @@ int udma_set_jetty_state(struct udma_dev *dev, uint32_t jetty_id,
 	mbox_attr.op = UDMA_CMD_MODIFY_JFS_CONTEXT;
 	ret = udma_post_mbox(dev, mailbox, &mbox_attr);
 	if (ret)
-		dev_err(dev->dev,
+		udma_err_rl(dev->dev,
 			"failed to upgrade jettyc, ret = %d.\n", ret);
 	udma_free_cmd_mailbox(dev, mailbox);
 
@@ -921,8 +922,8 @@ void udma_modify_jetty_precondition(struct udma_dev *dev, struct udma_jetty_queu
 	while (true) {
 		ret = udma_query_jetty_ctx(dev, &ctx, sq->id);
 		if (ret) {
-			dev_warn(dev->dev, "query jetty context not ready, id = %u, ret = %d.\n",
-				 sq->id, ret);
+			udma_warn_rl(dev->dev, "query jetty context not ready, id=%u, ret=%d.\n",
+				     sq->id, ret);
 		} else {
 			rcv_send_diff = ctx.next_rcv_ssn - ctx.next_send_ssn;
 			if (ctx.PI == ctx.CI && rcv_send_diff < UDMA_RCV_SEND_MAX_DIFF &&
@@ -959,8 +960,7 @@ static bool udma_destroy_jetty_precondition(struct udma_dev *dev, struct udma_je
 
 modify_to_err:
 	if (udma_set_jetty_state(dev, sq->id, JETTY_ERROR)) {
-		dev_err(dev->dev, "modify jetty to error failed, id: %u.\n",
-			sq->id);
+		udma_err_rl(dev->dev, "modify jetty to error failed, id: %u.\n", sq->id);
 		return false;
 	}
 
@@ -986,7 +986,7 @@ int udma_modify_and_destroy_jetty(struct udma_dev *dev,
 	if (sq->state != UBCORE_JETTY_STATE_RESET) {
 		ret = udma_destroy_hw_jetty_ctx(dev, sq->id);
 		if (ret) {
-			dev_err(dev->dev, "jetty destroy failed, id: %u.\n",
+			udma_err_rl(dev->dev, "jetty destroy failed, id: %u.\n",
 				sq->id);
 			return ret;
 		}
@@ -1028,19 +1028,19 @@ int udma_deactive_jetty(struct ubcore_jetty *jetty, struct ubcore_udata *udata)
 	int ret;
 
 	if (!udma_jetty->sq.activated) {
-		dev_info_ratelimited(udma_dev->dev, "jetty no need deactivate.\n");
+		udma_info_rl(udma_dev->dev, "jetty no need deactivate.\n");
 		return 0;
 	}
 
 	if (!udma_jetty->ue_rx_closed && udma_close_ue_rx(udma_dev, true, true, false, 0)) {
-		dev_err(udma_dev->dev, "close UE rx failed when destroying jetty.\n");
+		udma_err_rl(udma_dev->dev, "close UE rx failed when destroying jetty.\n");
 		return -EINVAL;
 	}
 
 	ret = udma_modify_and_destroy_jetty(udma_dev, &udma_jetty->sq);
 	if (ret) {
-		dev_err(udma_dev->dev, "udma modify error and destroy jetty failed, id: %u.\n",
-			jetty->jetty_id.id);
+		udma_err_rl(udma_dev->dev, "udma modify error and destroy jetty failed, id: %u.\n",
+			    jetty->jetty_id.id);
 		if (!udma_jetty->ue_rx_closed)
 			udma_open_ue_rx_with_retry(udma_dev, true, true, false, 0);
 		return ret;
@@ -1076,6 +1076,7 @@ static int udma_batch_jetty_get_ack(struct udma_dev *dev,
 	int ret;
 
 	for (i = 0; i < jetty_cnt; i++) {
+		cond_resched();
 		sq = sq_list[i];
 		if (sq->state != UBCORE_JETTY_STATE_READY &&
 		    sq->state != UBCORE_JETTY_STATE_SUSPENDED)
@@ -1086,8 +1087,8 @@ static int udma_batch_jetty_get_ack(struct udma_dev *dev,
 
 		ret = udma_query_jetty_ctx(dev, &ctx, sq->id);
 		if (ret) {
-			dev_warn(dev->dev, "query jetty context not ready, id = %u, ret = %d.\n",
-				 sq->id, ret);
+			udma_warn_rl(dev->dev, "query jetty context not ready, id=%u, ret=%d.\n",
+				     sq->id, ret);
 			*bad_jetty_index = 0;
 			break;
 		}
@@ -1150,7 +1151,7 @@ static bool udma_batch_query_jetty_fd(struct udma_dev *dev,
 
 	while (true) {
 		if (udma_wait_timeout(&sum_times, times, ta_timeout)) {
-			dev_warn_ratelimited(dev->dev,
+			udma_warn_rl(dev->dev,
 					     "timeout after %u ms, not all jetty get flush done.\n",
 					     sum_times);
 			break;
@@ -1164,6 +1165,7 @@ static bool udma_batch_query_jetty_fd(struct udma_dev *dev,
 				continue;
 
 			sq = sq_list[i];
+			cond_resched();
 			if (udma_query_jetty_ctx(dev, &ctx, sq->id)) {
 				kfree(jetty_flag);
 				*bad_jetty_index = 0;
@@ -1224,6 +1226,7 @@ static int batch_modify_jetty_to_error(struct udma_dev *dev,
 	int ret;
 
 	for (i = 0; i < jetty_cnt; i++) {
+		cond_resched();
 		sq = sq_list[i];
 		if (sq->state == UBCORE_JETTY_STATE_ERROR ||
 		    sq->state == UBCORE_JETTY_STATE_RESET)
@@ -1231,8 +1234,7 @@ static int batch_modify_jetty_to_error(struct udma_dev *dev,
 
 		ret = udma_set_jetty_state(dev, sq->id, JETTY_ERROR);
 		if (ret) {
-			dev_err(dev->dev, "modify jetty to error failed, id: %u.\n",
-				sq->id);
+			udma_err_rl(dev->dev, "modify jetty to error failed, id: %u.\n", sq->id);
 			*bad_jetty_index = 0;
 			return ret;
 		}
@@ -1261,7 +1263,7 @@ static int udma_batch_modify_jetty_precondition(struct udma_dev *dev,
 
 	while (true) {
 		if (udma_wait_timeout(&sum_times, times, ta_timeout)) {
-			dev_warn_ratelimited(dev->dev,
+			udma_warn_rl(dev->dev,
 					     "timeout after %u ms, not all jetty get ack.\n",
 					     sum_times);
 			break;
@@ -1315,9 +1317,10 @@ int udma_batch_modify_and_destroy_jetty(struct udma_dev *dev,
 
 	for (i = 0; i < jetty_cnt; i++) {
 		if (sq_list[i]->state != UBCORE_JETTY_STATE_RESET) {
+			cond_resched();
 			ret = udma_destroy_hw_jetty_ctx(dev, sq_list[i]->id);
 			if (ret) {
-				dev_err(dev->dev,
+				udma_err_rl(dev->dev,
 					"jetty destroy failed, id: %u.\n",
 					sq_list[i]->id);
 				*bad_jetty_index = 0;
@@ -1367,7 +1370,7 @@ int udma_destroy_jetty_batch(struct ubcore_jetty **jetty, int jetty_cnt, int *ba
 	ret = udma_batch_modify_and_destroy_jetty(udma_dev, sq_list, active_jetty_cnt,
 						  bad_jetty_index);
 	if (ret) {
-		dev_err(udma_dev->dev, "udma batch modify error and destroy jetty failed.\n");
+		udma_err_rl(udma_dev->dev, "udma batch modify error and destroy jetty failed.\n");
 		kfree(sq_list);
 		return ret;
 	}
@@ -1489,7 +1492,7 @@ int udma_modify_jetty(struct ubcore_jetty *jetty, struct ubcore_jetty_attr *attr
 	}
 
 	if (udma_jetty->sq.state == attr->state) {
-		dev_info_ratelimited(udma_dev->dev, "jetty state has been %s.\n",
+		udma_info_rl(udma_dev->dev, "jetty state has been %s.\n",
 				     to_state_name(attr->state));
 		return 0;
 	}
@@ -1545,7 +1548,7 @@ int udma_post_jetty_send_wr(struct ubcore_jetty *jetty, struct ubcore_jfs_wr *wr
 
 	ret = udma_post_sq_wr(udma_dev, &udma_jetty->sq, wr, bad_wr);
 	if (ret)
-		dev_err(udma_dev->dev,
+		udma_err_rl(udma_dev->dev,
 			"jetty post sq wr failed, ret = %d, jetty id = %u.\n",
 			ret, udma_jetty->sq.id);
 
@@ -1563,7 +1566,7 @@ int udma_post_jetty_recv_wr(struct ubcore_jetty *jetty, struct ubcore_jfr_wr *wr
 	jfr = &udma_jetty->jfr->ubcore_jfr;
 	ret = udma_post_jfr_wr(jfr, wr, bad_wr);
 	if (ret)
-		dev_err(udma_dev->dev,
+		udma_err_rl(udma_dev->dev,
 			"jetty post jfr wr failed, ret = %d, jetty id = %u.\n",
 			ret, udma_jetty->sq.id);
 
@@ -1731,10 +1734,8 @@ int udma_verify_jetty_opt(struct udma_dev *udma_dev, struct udma_jetty_opt_attr 
 
 	/* The return value EEXIST indicates that the current opt does not need to be processed. */
 	if ((attr.is_user && (opt_info[opt_index].ignore_attr & USER_IGNORE)) ||
-		(!attr.is_user && (opt_info[opt_index].ignore_attr & KERNEL_IGNORE))) {
-		dev_info_ratelimited(udma_dev->dev, "opt %llu no need to process\n", attr.opt);
+	    (!attr.is_user && (opt_info[opt_index].ignore_attr & KERNEL_IGNORE)))
 		return -EEXIST;
-	}
 
 	return 0;
 }
@@ -1853,7 +1854,7 @@ int udma_active_jetty(struct ubcore_jetty *jetty, struct ubcore_udata *udata)
 	ret = udma_active_jetty_detail(udma_dev, udma_jetty, &jetty->jetty_cfg, udata);
 	if (ret) {
 		udma_jetty_unbind_jfc(udma_dev, jetty->jetty_cfg.send_jfc->id);
-		dev_err(udma_dev->dev, "failed to activate jetty, ret = %d.\n", ret);
+		udma_err_rl(udma_dev->dev, "failed to activate jetty, ret = %d.\n", ret);
 		return ret;
 	}
 
@@ -1880,8 +1881,8 @@ int udma_get_jetty_field(struct udma_dev *dev, struct udma_jetty_queue *sq, uint
 	case UBCORE_JFS_PI:
 		ret = udma_query_jetty_ctx(dev, &ctx, sq->id);
 		if (ret) {
-			dev_err(dev->dev, "query jetty context not ready, id = %u, ret = %d.\n",
-				sq->id, ret);
+			udma_err_rl(dev->dev, "query jetty context not ready, id = %u, ret = %d.\n",
+				    sq->id, ret);
 			return ret;
 		}
 		*(uint16_t *)buf = ctx.PI;
@@ -1892,8 +1893,8 @@ int udma_get_jetty_field(struct udma_dev *dev, struct udma_jetty_queue *sq, uint
 	case UBCORE_JFS_CI:
 		ret = udma_query_jetty_ctx(dev, &ctx, sq->id);
 		if (ret) {
-			dev_err(dev->dev, "failed to query JFS ctx, id = %u, ret = %d.\n",
-				sq->id, ret);
+			udma_err_rl(dev->dev, "failed to query JFS ctx, id = %u, ret = %d.\n",
+				    sq->id, ret);
 			return ret;
 		}
 		*(uint16_t *)buf = ctx.CI;
@@ -1901,16 +1902,16 @@ int udma_get_jetty_field(struct udma_dev *dev, struct udma_jetty_queue *sq, uint
 	case UBCORE_JFS_FULL_CTX:
 		ret = udma_query_jetty_ctx(dev, (struct udma_jetty_ctx *)buf, sq->id);
 		if (ret) {
-			dev_err(dev->dev, "failed to query JFS ctx, id = %u, ret = %d.\n",
-				sq->id, ret);
+			udma_err_rl(dev->dev, "failed to query JFS ctx, id = %u, ret = %d.\n",
+				    sq->id, ret);
 			return ret;
 		}
 		break;
 	case UBCORE_JETTY_FULL_CTX:
 		ret = udma_query_jetty_ctx(dev, (struct udma_jetty_ctx *)buf, sq->id);
 		if (ret) {
-			dev_err(dev->dev, "query jetty context not ready, id = %u, ret = %d.\n",
-				sq->id, ret);
+			udma_err_rl(dev->dev, "query jetty context not ready, id = %u, ret = %d.\n",
+				    sq->id, ret);
 			return ret;
 		}
 		break;
