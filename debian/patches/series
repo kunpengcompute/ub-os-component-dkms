@@ -3,3 +3,4 @@
 0003-ub-udma-resolve-destroy-jetty-soft-lock-problem.patch
 0004-ub-udma-delete-redundant-logs.patch
 0005-ub-udma-add-log-limit.patch
+0006-ub-ubase-Use-unsafe_memcpy-for-cross-field-command-d.patch

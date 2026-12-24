@@ -1,3 +1,10 @@
+ub-os-component-dkms (1.0.2-5) unstable; urgency=medium
+
+  * ubase: use unsafe_memcpy when copying data across contiguous command
+    descriptors to avoid false-positive field-spanning write warnings.
+
+ -- qiushengming <qiushengming1@huawei.com>  Fri, 25 Dec 2026 14:22:42 +0800
+
 ub-os-component-dkms (1.0.2-4) unstable; urgency=medium
 
   * udma: backport openEuler kernel PR #30906 to address Jetty destruction
