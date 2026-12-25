@@ -1,0 +1,63 @@
+From 0ad51668579adb2ceabd34ebd8491cbf93cfac33 Mon Sep 17 00:00:00 2001
+From: Xiongchuan Zhou <zhouxiongchuan@h-partners.com>
+Date: Thu, 24 Sep 2026 11:52:55 +0800
+Subject: [PATCH] ub: ubase: Use unsafe_memcpy for cross-field command
+ descriptors
+
+drivers inclusion
+category: bugfix
+bugzilla: https://atomgit.com/openeuler/kernel/issues/10149
+CVE: NA
+
+--------------------------------------------------------------------------
+
+Due to the GCC version upgrade, even if the length is a runtime variable,
+boundary checks are still performed on memcpy. The compiler attempts to
+obtain the "actual" size of the target buffer. If the source data length
+exceeds 24 bytes and the target can only obtain a static 24 bytes, it will
+report a field-spanning write warning and print the call trace.
+
+Solution:
+Because the ubase calculates the data size first and then allocates
+multiple sufficient desc blocks in a continuous manner, field-spanning
+write is not a problem. unsafe_memcpy is used and the code intent is
+explicitly declared in comments.
+
+Fixes: 8d68017f37fa ("ub: ubase: support for command process")
+Signed-off-by: Xu Wang <wangxu341@h-partners.com>
+Signed-off-by: Xiongchuan Zhou <zhouxiongchuan@h-partners.com>
+Signed-off-by: mufengyan <mufengyan@huawei.com>
+
+Signed-off-by: qiushengming <qiushengming1@huawei.com>
+---
+ drivers/ub/ubase/ubase_cmd.c | 13 +++++++------
+ 1 file changed, 7 insertions(+), 6 deletions(-)
+
+diff --git a/drivers/ub/ubase/ubase_cmd.c b/drivers/ub/ubase/ubase_cmd.c
+index 823f0aef206a..dffdff4aff51 100644
+--- a/drivers/ub/ubase/ubase_cmd.c
++++ b/drivers/ub/ubase/ubase_cmd.c
+@@ -500,13 +500,14 @@ static void ubase_cmd_setup_desc_by_inbuf(struct ubase_dev *udev,
+ 					  struct ubase_cmdq_desc *desc,
+ 					  u16 num)
+ {
++#define UBASE_CMDQ_DESC_MEMCPY_COMMENT					\
++	"the size of the desc is the larger value between in and out."	\
++	"the data_size is copied and filled into the subsequent desc."
++
+ 	ubase_cmd_setup_basic_desc(&desc[0], in->opcode, in->is_read, num);
+-	if (in->data) {
+-		/* the size of the desc is the larger value between in and out.
+-		 * the data_size is copied and filled into the subsequent desc.
+-		 */
+-		memcpy(desc->data, in->data, in->data_size);
+-	}
++	if (in->data)
++		unsafe_memcpy(desc->data, in->data, in->data_size,
++			      UBASE_CMDQ_DESC_MEMCPY_COMMENT);
+ }
+ 
+ static void ubase_cmd_setup_desc_by_outbuf(struct ubase_dev *udev,
+-- 
+2.54.0
+
